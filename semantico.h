@@ -85,6 +85,7 @@ Tipo verificar_relacional(Tipo t1, Tipo t2, const char *op, int linha);
 Tipo verificar_binario_logico(Tipo t1, Tipo t2, const char *op, int linha);
 Tipo verificar_unario_logico(Tipo t, const char *op, int linha);
 void erro_semantico(int linha, const char *fmt, ...);
-int obter_erros_semanticos(void);
+void imprimir_erros_semanticos(void);
+int obter_qtd_erros_semanticos(void);
 
 #endif

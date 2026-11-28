@@ -118,8 +118,8 @@ Grammar
    77 exp_not: NOT exp_not
    78        | exprelacional
 
-   79 exprelacional: exparitimetica op_relacional exparitimetica
-   80              | exparitimetica
+   79 exprelacional: exparitmetica op_relacional exparitmetica
+   80              | exparitmetica
 
    81 op_relacional: LT
    82              | LEQ
@@ -128,9 +128,9 @@ Grammar
    85              | EQ
    86              | NEQ
 
-   87 exparitimetica: exparitimetica PLUS termo
-   88               | exparitimetica MINUS termo
-   89               | termo
+   87 exparitmetica: exparitmetica PLUS termo
+   88              | exparitmetica MINUS termo
+   89              | termo
 
    90 termo: termo MUL unario
    91      | termo DIV unario
@@ -343,7 +343,7 @@ Nonterminals, with rules where they appear
     op_relacional <sval> (94)
         on left: 81 82 83 84 85 86
         on right: 79
-    exparitimetica <expr> (95)
+    exparitmetica <expr> (95)
         on left: 87 88 89
         on right: 79 80 87 88
     termo <expr> (96)
@@ -911,19 +911,19 @@ State 56
     ID              shift, and go to state 62
     STRING_LITERAL  shift, and go to state 91
 
-    chamadafuncao   go to state 92
-    expressao       go to state 93
-    explogica       go to state 94
-    exp_and         go to state 95
-    exp_not         go to state 96
-    exprelacional   go to state 97
-    exparitimetica  go to state 98
-    termo           go to state 99
-    unario          go to state 100
-    potencia        go to state 101
-    l_value         go to state 102
-    fator           go to state 103
-    arrayLiteral    go to state 104
+    chamadafuncao  go to state 92
+    expressao      go to state 93
+    explogica      go to state 94
+    exp_and        go to state 95
+    exp_not        go to state 96
+    exprelacional  go to state 97
+    exparitmetica  go to state 98
+    termo          go to state 99
+    unario         go to state 100
+    potencia       go to state 101
+    l_value        go to state 102
+    fator          go to state 103
+    arrayLiteral   go to state 104
 
 
 State 57
@@ -1141,19 +1141,19 @@ State 81
     ID              shift, and go to state 62
     STRING_LITERAL  shift, and go to state 91
 
-    chamadafuncao   go to state 92
-    expressao       go to state 118
-    explogica       go to state 94
-    exp_and         go to state 95
-    exp_not         go to state 96
-    exprelacional   go to state 97
-    exparitimetica  go to state 98
-    termo           go to state 99
-    unario          go to state 100
-    potencia        go to state 101
-    l_value         go to state 102
-    fator           go to state 103
-    arrayLiteral    go to state 104
+    chamadafuncao  go to state 92
+    expressao      go to state 118
+    explogica      go to state 94
+    exp_and        go to state 95
+    exp_not        go to state 96
+    exprelacional  go to state 97
+    exparitmetica  go to state 98
+    termo          go to state 99
+    unario         go to state 100
+    potencia       go to state 101
+    l_value        go to state 102
+    fator          go to state 103
+    arrayLiteral   go to state 104
 
 
 State 82
@@ -1183,7 +1183,7 @@ State 82
     exp_and             go to state 95
     exp_not             go to state 96
     exprelacional       go to state 97
-    exparitimetica      go to state 98
+    exparitmetica       go to state 98
     termo               go to state 99
     unario              go to state 100
     potencia            go to state 101
@@ -1231,16 +1231,16 @@ State 86
     ID              shift, and go to state 62
     STRING_LITERAL  shift, and go to state 91
 
-    chamadafuncao   go to state 92
-    exp_not         go to state 123
-    exprelacional   go to state 97
-    exparitimetica  go to state 98
-    termo           go to state 99
-    unario          go to state 100
-    potencia        go to state 101
-    l_value         go to state 102
-    fator           go to state 103
-    arrayLiteral    go to state 104
+    chamadafuncao  go to state 92
+    exp_not        go to state 123
+    exprelacional  go to state 97
+    exparitmetica  go to state 98
+    termo          go to state 99
+    unario         go to state 100
+    potencia       go to state 101
+    l_value        go to state 102
+    fator          go to state 103
+    arrayLiteral   go to state 104
 
 
 State 87
@@ -1362,10 +1362,10 @@ State 97
 
 State 98
 
-   79 exprelacional: exparitimetica • op_relacional exparitimetica
-   80              | exparitimetica •
-   87 exparitimetica: exparitimetica • PLUS termo
-   88               | exparitimetica • MINUS termo
+   79 exprelacional: exparitmetica • op_relacional exparitmetica
+   80              | exparitmetica •
+   87 exparitmetica: exparitmetica • PLUS termo
+   88              | exparitmetica • MINUS termo
 
     LT     shift, and go to state 128
     LEQ    shift, and go to state 129
@@ -1383,14 +1383,14 @@ State 98
 
 State 99
 
-   89 exparitimetica: termo •
+   89 exparitmetica: termo •
    90 termo: termo • MUL unario
    91      | termo • DIV unario
 
     MUL  shift, and go to state 137
     DIV  shift, and go to state 138
 
-    $default  reduce using rule 89 (exparitimetica)
+    $default  reduce using rule 89 (exparitmetica)
 
 
 State 100
@@ -1453,19 +1453,19 @@ State 105
     ID              shift, and go to state 62
     STRING_LITERAL  shift, and go to state 91
 
-    chamadafuncao   go to state 92
-    expressao       go to state 140
-    explogica       go to state 94
-    exp_and         go to state 95
-    exp_not         go to state 96
-    exprelacional   go to state 97
-    exparitimetica  go to state 98
-    termo           go to state 99
-    unario          go to state 100
-    potencia        go to state 101
-    l_value         go to state 102
-    fator           go to state 103
-    arrayLiteral    go to state 104
+    chamadafuncao  go to state 92
+    expressao      go to state 140
+    explogica      go to state 94
+    exp_and        go to state 95
+    exp_not        go to state 96
+    exprelacional  go to state 97
+    exparitmetica  go to state 98
+    termo          go to state 99
+    unario         go to state 100
+    potencia       go to state 101
+    l_value        go to state 102
+    fator          go to state 103
+    arrayLiteral   go to state 104
 
 
 State 106
@@ -1485,19 +1485,19 @@ State 106
     ID              shift, and go to state 62
     STRING_LITERAL  shift, and go to state 91
 
-    chamadafuncao   go to state 92
-    expressao       go to state 141
-    explogica       go to state 94
-    exp_and         go to state 95
-    exp_not         go to state 96
-    exprelacional   go to state 97
-    exparitimetica  go to state 98
-    termo           go to state 99
-    unario          go to state 100
-    potencia        go to state 101
-    l_value         go to state 102
-    fator           go to state 103
-    arrayLiteral    go to state 104
+    chamadafuncao  go to state 92
+    expressao      go to state 141
+    explogica      go to state 94
+    exp_and        go to state 95
+    exp_not        go to state 96
+    exprelacional  go to state 97
+    exparitmetica  go to state 98
+    termo          go to state 99
+    unario         go to state 100
+    potencia       go to state 101
+    l_value        go to state 102
+    fator          go to state 103
+    arrayLiteral   go to state 104
 
 
 State 107
@@ -1528,7 +1528,7 @@ State 107
     exp_and           go to state 95
     exp_not           go to state 96
     exprelacional     go to state 97
-    exparitimetica    go to state 98
+    exparitmetica     go to state 98
     termo             go to state 99
     unario            go to state 100
     potencia          go to state 101
@@ -1578,7 +1578,7 @@ State 109
     exp_and           go to state 95
     exp_not           go to state 96
     exprelacional     go to state 97
-    exparitimetica    go to state 98
+    exparitmetica     go to state 98
     termo             go to state 99
     unario            go to state 100
     potencia          go to state 101
@@ -1626,19 +1626,19 @@ State 112
     ID              shift, and go to state 62
     STRING_LITERAL  shift, and go to state 91
 
-    chamadafuncao   go to state 92
-    expressao       go to state 150
-    explogica       go to state 94
-    exp_and         go to state 95
-    exp_not         go to state 96
-    exprelacional   go to state 97
-    exparitimetica  go to state 98
-    termo           go to state 99
-    unario          go to state 100
-    potencia        go to state 101
-    l_value         go to state 102
-    fator           go to state 103
-    arrayLiteral    go to state 104
+    chamadafuncao  go to state 92
+    expressao      go to state 150
+    explogica      go to state 94
+    exp_and        go to state 95
+    exp_not        go to state 96
+    exprelacional  go to state 97
+    exparitmetica  go to state 98
+    termo          go to state 99
+    unario         go to state 100
+    potencia       go to state 101
+    l_value        go to state 102
+    fator          go to state 103
+    arrayLiteral   go to state 104
 
 
 State 113
@@ -1658,19 +1658,19 @@ State 113
     ID              shift, and go to state 62
     STRING_LITERAL  shift, and go to state 91
 
-    chamadafuncao   go to state 92
-    expressao       go to state 151
-    explogica       go to state 94
-    exp_and         go to state 95
-    exp_not         go to state 96
-    exprelacional   go to state 97
-    exparitimetica  go to state 98
-    termo           go to state 99
-    unario          go to state 100
-    potencia        go to state 101
-    l_value         go to state 102
-    fator           go to state 103
-    arrayLiteral    go to state 104
+    chamadafuncao  go to state 92
+    expressao      go to state 151
+    explogica      go to state 94
+    exp_and        go to state 95
+    exp_not        go to state 96
+    exprelacional  go to state 97
+    exparitmetica  go to state 98
+    termo          go to state 99
+    unario         go to state 100
+    potencia       go to state 101
+    l_value        go to state 102
+    fator          go to state 103
+    arrayLiteral   go to state 104
 
 
 State 114
@@ -1780,17 +1780,17 @@ State 126
     ID              shift, and go to state 62
     STRING_LITERAL  shift, and go to state 91
 
-    chamadafuncao   go to state 92
-    exp_and         go to state 159
-    exp_not         go to state 96
-    exprelacional   go to state 97
-    exparitimetica  go to state 98
-    termo           go to state 99
-    unario          go to state 100
-    potencia        go to state 101
-    l_value         go to state 102
-    fator           go to state 103
-    arrayLiteral    go to state 104
+    chamadafuncao  go to state 92
+    exp_and        go to state 159
+    exp_not        go to state 96
+    exprelacional  go to state 97
+    exparitmetica  go to state 98
+    termo          go to state 99
+    unario         go to state 100
+    potencia       go to state 101
+    l_value        go to state 102
+    fator          go to state 103
+    arrayLiteral   go to state 104
 
 
 State 127
@@ -1810,16 +1810,16 @@ State 127
     ID              shift, and go to state 62
     STRING_LITERAL  shift, and go to state 91
 
-    chamadafuncao   go to state 92
-    exp_not         go to state 160
-    exprelacional   go to state 97
-    exparitimetica  go to state 98
-    termo           go to state 99
-    unario          go to state 100
-    potencia        go to state 101
-    l_value         go to state 102
-    fator           go to state 103
-    arrayLiteral    go to state 104
+    chamadafuncao  go to state 92
+    exp_not        go to state 160
+    exprelacional  go to state 97
+    exparitmetica  go to state 98
+    termo          go to state 99
+    unario         go to state 100
+    potencia       go to state 101
+    l_value        go to state 102
+    fator          go to state 103
+    arrayLiteral   go to state 104
 
 
 State 128
@@ -1866,7 +1866,7 @@ State 133
 
 State 134
 
-   87 exparitimetica: exparitimetica PLUS • termo
+   87 exparitmetica: exparitmetica PLUS • termo
 
     LPAREN          shift, and go to state 81
     LBRACKET        shift, and go to state 82
@@ -1891,7 +1891,7 @@ State 134
 
 State 135
 
-   88 exparitimetica: exparitimetica MINUS • termo
+   88 exparitmetica: exparitmetica MINUS • termo
 
     LPAREN          shift, and go to state 81
     LBRACKET        shift, and go to state 82
@@ -1916,7 +1916,7 @@ State 135
 
 State 136
 
-   79 exprelacional: exparitimetica op_relacional • exparitimetica
+   79 exprelacional: exparitmetica op_relacional • exparitmetica
 
     LPAREN          shift, and go to state 81
     LBRACKET        shift, and go to state 82
@@ -1930,14 +1930,14 @@ State 136
     ID              shift, and go to state 62
     STRING_LITERAL  shift, and go to state 91
 
-    chamadafuncao   go to state 92
-    exparitimetica  go to state 163
-    termo           go to state 99
-    unario          go to state 100
-    potencia        go to state 101
-    l_value         go to state 102
-    fator           go to state 103
-    arrayLiteral    go to state 104
+    chamadafuncao  go to state 92
+    exparitmetica  go to state 163
+    termo          go to state 99
+    unario         go to state 100
+    potencia       go to state 101
+    l_value        go to state 102
+    fator          go to state 103
+    arrayLiteral   go to state 104
 
 
 State 137
@@ -2088,19 +2088,19 @@ State 147
     ID              shift, and go to state 62
     STRING_LITERAL  shift, and go to state 91
 
-    chamadafuncao   go to state 92
-    expressao       go to state 174
-    explogica       go to state 94
-    exp_and         go to state 95
-    exp_not         go to state 96
-    exprelacional   go to state 97
-    exparitimetica  go to state 98
-    termo           go to state 99
-    unario          go to state 100
-    potencia        go to state 101
-    l_value         go to state 102
-    fator           go to state 103
-    arrayLiteral    go to state 104
+    chamadafuncao  go to state 92
+    expressao      go to state 174
+    explogica      go to state 94
+    exp_and        go to state 95
+    exp_not        go to state 96
+    exprelacional  go to state 97
+    exparitmetica  go to state 98
+    termo          go to state 99
+    unario         go to state 100
+    potencia       go to state 101
+    l_value        go to state 102
+    fator          go to state 103
+    arrayLiteral   go to state 104
 
 
 State 148
@@ -2192,19 +2192,19 @@ State 157
     ID              shift, and go to state 62
     STRING_LITERAL  shift, and go to state 91
 
-    chamadafuncao   go to state 92
-    expressao       go to state 180
-    explogica       go to state 94
-    exp_and         go to state 95
-    exp_not         go to state 96
-    exprelacional   go to state 97
-    exparitimetica  go to state 98
-    termo           go to state 99
-    unario          go to state 100
-    potencia        go to state 101
-    l_value         go to state 102
-    fator           go to state 103
-    arrayLiteral    go to state 104
+    chamadafuncao  go to state 92
+    expressao      go to state 180
+    explogica      go to state 94
+    exp_and        go to state 95
+    exp_not        go to state 96
+    exprelacional  go to state 97
+    exparitmetica  go to state 98
+    termo          go to state 99
+    unario         go to state 100
+    potencia       go to state 101
+    l_value        go to state 102
+    fator          go to state 103
+    arrayLiteral   go to state 104
 
 
 State 158
@@ -2233,33 +2233,33 @@ State 160
 
 State 161
 
-   87 exparitimetica: exparitimetica PLUS termo •
+   87 exparitmetica: exparitmetica PLUS termo •
    90 termo: termo • MUL unario
    91      | termo • DIV unario
 
     MUL  shift, and go to state 137
     DIV  shift, and go to state 138
 
-    $default  reduce using rule 87 (exparitimetica)
+    $default  reduce using rule 87 (exparitmetica)
 
 
 State 162
 
-   88 exparitimetica: exparitimetica MINUS termo •
+   88 exparitmetica: exparitmetica MINUS termo •
    90 termo: termo • MUL unario
    91      | termo • DIV unario
 
     MUL  shift, and go to state 137
     DIV  shift, and go to state 138
 
-    $default  reduce using rule 88 (exparitimetica)
+    $default  reduce using rule 88 (exparitmetica)
 
 
 State 163
 
-   79 exprelacional: exparitimetica op_relacional exparitimetica •
-   87 exparitimetica: exparitimetica • PLUS termo
-   88               | exparitimetica • MINUS termo
+   79 exprelacional: exparitmetica op_relacional exparitmetica •
+   87 exparitmetica: exparitmetica • PLUS termo
+   88              | exparitmetica • MINUS termo
 
     PLUS   shift, and go to state 134
     MINUS  shift, and go to state 135
@@ -2332,19 +2332,19 @@ State 170
     ID              shift, and go to state 62
     STRING_LITERAL  shift, and go to state 91
 
-    chamadafuncao   go to state 92
-    expressao       go to state 184
-    explogica       go to state 94
-    exp_and         go to state 95
-    exp_not         go to state 96
-    exprelacional   go to state 97
-    exparitimetica  go to state 98
-    termo           go to state 99
-    unario          go to state 100
-    potencia        go to state 101
-    l_value         go to state 102
-    fator           go to state 103
-    arrayLiteral    go to state 104
+    chamadafuncao  go to state 92
+    expressao      go to state 184
+    explogica      go to state 94
+    exp_and        go to state 95
+    exp_not        go to state 96
+    exprelacional  go to state 97
+    exparitmetica  go to state 98
+    termo          go to state 99
+    unario         go to state 100
+    potencia       go to state 101
+    l_value        go to state 102
+    fator          go to state 103
+    arrayLiteral   go to state 104
 
 
 State 171

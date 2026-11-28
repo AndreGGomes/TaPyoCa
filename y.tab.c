@@ -469,7 +469,7 @@ enum yysymbol_kind_t
   YYSYMBOL_exp_not = 92,                   /* exp_not  */
   YYSYMBOL_exprelacional = 93,             /* exprelacional  */
   YYSYMBOL_op_relacional = 94,             /* op_relacional  */
-  YYSYMBOL_exparitimetica = 95,            /* exparitimetica  */
+  YYSYMBOL_exparitmetica = 95,             /* exparitmetica  */
   YYSYMBOL_termo = 96,                     /* termo  */
   YYSYMBOL_unario = 97,                    /* unario  */
   YYSYMBOL_potencia = 98,                  /* potencia  */
@@ -924,7 +924,7 @@ static const char *const yytname[] =
   "$@4", "comandoif", "$@5", "cauda_if", "$@6", "comandobreak", "retorno",
   "chamadafuncao", "argumentos_opt", "lista_argumentos", "tipo",
   "expressao", "explogica", "exp_and", "exp_not", "exprelacional",
-  "op_relacional", "exparitimetica", "termo", "unario", "potencia",
+  "op_relacional", "exparitmetica", "termo", "unario", "potencia",
   "l_value", "fator", "arrayLiteral", "array_elements_opt", YY_NULLPTR
 };
 
@@ -1887,10 +1887,10 @@ yyreduce:
   case 2: /* programa: declaracoes_globais  */
 #line 222 "parserTaPyoCa.y"
         {
-            if (obter_erros_semanticos() == 0) {
+            if (obter_qtd_erros_semanticos() == 0) {
                 printf("Analise sintatica e semantica concluida com sucesso.\n");
             } else {
-                fprintf(stderr, "Falha na compilacao: %d erro(s) semantico(s).\n", obter_erros_semanticos());
+                fprintf(stderr, "Falha na compilacao: %d erro(s) semantico(s).\n", obter_qtd_erros_semanticos());
                 YYABORT;
             }
         }
@@ -3152,7 +3152,7 @@ yyreduce:
 #line 3153 "y.tab.c"
     break;
 
-  case 80: /* exprelacional: exparitimetica op_relacional exparitimetica  */
+  case 80: /* exprelacional: exparitmetica op_relacional exparitmetica  */
 #line 1251 "parserTaPyoCa.y"
         {
             (yyval.expr).texto = fmt("%s %s %s", (yyvsp[-2].expr).texto, (yyvsp[-1].sval), (yyvsp[0].expr).texto);
@@ -3170,9 +3170,9 @@ yyreduce:
 #line 3171 "y.tab.c"
     break;
 
-  case 81: /* exprelacional: exparitimetica  */
+  case 81: /* exprelacional: exparitmetica  */
 #line 1264 "parserTaPyoCa.y"
-                     { (yyval.expr) = (yyvsp[0].expr); }
+                    { (yyval.expr) = (yyvsp[0].expr); }
 #line 3177 "y.tab.c"
     break;
 
@@ -3212,7 +3212,7 @@ yyreduce:
 #line 3213 "y.tab.c"
     break;
 
-  case 88: /* exparitimetica: exparitimetica PLUS termo  */
+  case 88: /* exparitmetica: exparitmetica PLUS termo  */
 #line 1278 "parserTaPyoCa.y"
         {
             (yyval.expr).texto = fmt("%s + %s", (yyvsp[-2].expr).texto, (yyvsp[0].expr).texto);
@@ -3223,7 +3223,7 @@ yyreduce:
 #line 3224 "y.tab.c"
     break;
 
-  case 89: /* exparitimetica: exparitimetica MINUS termo  */
+  case 89: /* exparitmetica: exparitmetica MINUS termo  */
 #line 1285 "parserTaPyoCa.y"
         {
             (yyval.expr).texto = fmt("%s - %s", (yyvsp[-2].expr).texto, (yyvsp[0].expr).texto);
@@ -3234,7 +3234,7 @@ yyreduce:
 #line 3235 "y.tab.c"
     break;
 
-  case 90: /* exparitimetica: termo  */
+  case 90: /* exparitmetica: termo  */
 #line 1291 "parserTaPyoCa.y"
             { (yyval.expr) = (yyvsp[0].expr); }
 #line 3241 "y.tab.c"
@@ -3764,13 +3764,14 @@ yyreturnlab:
 #line 1501 "parserTaPyoCa.y"
 
 
-void yyerror(const char *msg) {
+void yyerror(const char *msg) { 
     // Se o erro ocorrer no fim do arquivo (EOF), yytext estará vazio
-    if (yytext[0] == '\0') {
-        fprintf(stderr, "Erro de sintaxe na linha %d: fim de arquivo inesperado.\n", yylineno);
-    } else {
-        fprintf(stderr, "Erro de sintaxe na linha %d próximo a '%s'.\n", yylineno, yytext);
-    }
+    if (yytext[0] == '\0') { 
+        fprintf(stderr, "[Erro Sintatico] Linha %d: fim de arquivo inesperado.\n", yylineno); 
+    } 
+    else { 
+        fprintf(stderr, "[Erro Sintatico] Linha %d: proximo a '%s'.\n", yylineno, yytext);
+    } 
 }
 
 int main(int argc, char **argv) {
@@ -3813,8 +3814,9 @@ int main(int argc, char **argv) {
     int res = yyparse();
     fclose(out_c);
     fclose(yyin);
-
-    if (res != 0 || obter_erros_semanticos() > 0) {
+    
+    imprimir_erros_semanticos();
+    if (res != 0 || obter_qtd_erros_semanticos() > 0) {
         remove(nome_c); /* Remove o arquivo C se houve erro */
         return 1;
     }
@@ -3827,7 +3829,7 @@ int main(int argc, char **argv) {
         fprintf(stderr, "Erro ao compilar %s com o gcc.\n", nome_c);
         return 1;
     }
-
+    
     printf("Executavel './%s' gerado com sucesso.\n", nome_base);
     return 0;
 }

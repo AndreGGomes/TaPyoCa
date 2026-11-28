@@ -4,32 +4,53 @@
 #include <stdarg.h>
 #include "semantico.h"
 
+#define MAX_ERROS 100 
+#define MAX_TAM_MSG 256
+
 static Simbolo *tabela_simbolos = NULL;
 static StructDef *tabela_structs = NULL;
 static int escopo_atual = 0;
-static int erros_semanticos = 0;
+static int erros_semanticos_totais = 0;
+
+// Estrutura para armazenar cada erro 
+typedef struct { 
+    int linha; 
+    char mensagem[MAX_TAM_MSG]; 
+} ErroSemantico;
+
+static ErroSemantico lista_erros[MAX_ERROS];
 
 void iniciar_semantico(void) {
     tabela_simbolos = NULL;
     tabela_structs = NULL;
     escopo_atual = 0;
-    erros_semanticos = 0;
+    erros_semanticos_totais = 0;
 }
 
-int obter_erros_semanticos(void) {
-    return erros_semanticos;
+int obter_qtd_erros_semanticos(void) {
+    return erros_semanticos_totais;
 }
 
 void erro_semantico(int linha, const char *fmt, ...) {
-    erros_semanticos++;
-    fprintf(stderr, "Erro semantico na linha %d: ", linha);
-    va_list ap;
-    va_start(ap, fmt);
-    vfprintf(stderr, fmt, ap);
-    va_end(ap);
-    fprintf(stderr, "\n");
+    if (erros_semanticos_totais < MAX_ERROS){
+        lista_erros[erros_semanticos_totais].linha = linha;
+        va_list args; 
+        va_start(args, fmt); 
+        vsnprintf(lista_erros[erros_semanticos_totais].mensagem, MAX_TAM_MSG, fmt, args); 
+        va_end(args); 
+        erros_semanticos_totais++;
+    }
 }
 
+// Imprime todos os erros acumulados ao final 
+void imprimir_erros_semanticos(void) { 
+    if (erros_semanticos_totais > 0) { 
+        for (int i = 0; i < erros_semanticos_totais; i++) { 
+            fprintf(stderr, "[Erro Semantico] Linha %d: %s\n", lista_erros[i].linha, lista_erros[i].mensagem); 
+        } 
+    } 
+}
+ 
 void entrar_escopo(void) {
     escopo_atual++;
 }

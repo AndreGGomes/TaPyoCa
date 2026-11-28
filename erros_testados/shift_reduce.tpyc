@@ -1,0 +1,11 @@
+main()
+    int x = 10
+    int y = 20
+    if (x > 0) 
+        if (y > 0) 
+            print("positivo")
+        endif 
+    else 
+        print("zero ou negativo")
+    endif    
+endmain

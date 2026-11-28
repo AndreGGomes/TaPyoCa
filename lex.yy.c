@@ -1190,7 +1190,7 @@ YY_RULE_SETUP
 case 55:
 YY_RULE_SETUP
 #line 144 "lexer.l"
-{ printf("Erro lexico na linha %d: '%s'\n", yylineno, yytext); }
+{ fprintf(stderr, "[Erro Lexico] Linha %d: caractere invalido '%s'\n", yylineno, yytext); }
 	YY_BREAK
 /* ================= FIM DE ARQUIVO ================= */
 case YY_STATE_EOF(INITIAL):

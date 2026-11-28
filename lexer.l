@@ -140,7 +140,7 @@ REAL_PAT {DIGIT}+"."{DIGIT}+
 }
 
  /* Caractere Invalido */
-.          { printf("Erro lexico na linha %d: '%s'\n", yylineno, yytext); }
+.          { fprintf(stderr, "[Erro Lexico] Linha %d: caractere invalido '%s'\n", yylineno, yytext); }
 
  /* ================= FIM DE ARQUIVO ================= */
 <<EOF>>    { 

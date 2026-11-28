@@ -209,7 +209,7 @@ static StructDef *struct_atual = NULL;   /* struct sendo declarada no momento */
 %type <sval> tipo tipo_opt op_relacional
 %type <plist> parametros_opt lista_parametros
 %type <alist> argumentos_opt lista_argumentos array_elements_opt
-%type <expr> expressao explogica exp_and exp_not exprelacional exparitimetica termo unario
+%type <expr> expressao explogica exp_and exp_not exprelacional exparitmetica termo unario
 %type <expr> l_value fator potencia arrayLiteral chamadafuncao
 
 
@@ -220,10 +220,10 @@ static StructDef *struct_atual = NULL;   /* struct sendo declarada no momento */
 programa
     : declaracoes_globais
         {
-            if (obter_erros_semanticos() == 0) {
+            if (obter_qtd_erros_semanticos() == 0) {
                 printf("Analise sintatica e semantica concluida com sucesso.\n");
             } else {
-                fprintf(stderr, "Falha na compilacao: %d erro(s) semantico(s).\n", obter_erros_semanticos());
+                fprintf(stderr, "Falha na compilacao: %d erro(s) semantico(s).\n", obter_qtd_erros_semanticos());
                 YYABORT;
             }
         }
@@ -1247,7 +1247,7 @@ exp_not
     ;
 
 exprelacional
-    : exparitimetica op_relacional exparitimetica
+    : exparitmetica op_relacional exparitmetica
         {
             $$.texto = fmt("%s %s %s", $1.texto, $2, $3.texto);
             $$.is_ref = 0;
@@ -1261,7 +1261,7 @@ exprelacional
             }
             free($1.texto); free($2); free($3.texto);
         }
-    | exparitimetica { $$ = $1; }
+    | exparitmetica { $$ = $1; }
     ;
 
 op_relacional
@@ -1273,15 +1273,15 @@ op_relacional
     | NEQ  { $$ = strdup("!="); }
     ;
 
-exparitimetica
-    : exparitimetica PLUS termo
+exparitmetica
+    : exparitmetica PLUS termo
         {
             $$.texto = fmt("%s + %s", $1.texto, $3.texto);
             $$.tipo = verificar_binario_aritmetico($1.tipo, $3.tipo, "+", yylineno);
             $$.is_ref = 0;
             free($1.texto); free($3.texto);
         }
-    | exparitimetica MINUS termo
+    | exparitmetica MINUS termo
         {
             $$.texto = fmt("%s - %s", $1.texto, $3.texto);
             $$.tipo = verificar_binario_aritmetico($1.tipo, $3.tipo, "-", yylineno);
@@ -1500,13 +1500,14 @@ array_elements_opt
 
 %%
 
-void yyerror(const char *msg) {
+void yyerror(const char *msg) { 
     // Se o erro ocorrer no fim do arquivo (EOF), yytext estará vazio
-    if (yytext[0] == '\0') {
-        fprintf(stderr, "Erro de sintaxe na linha %d: fim de arquivo inesperado.\n", yylineno);
-    } else {
-        fprintf(stderr, "Erro de sintaxe na linha %d próximo a '%s'.\n", yylineno, yytext);
-    }
+    if (yytext[0] == '\0') { 
+        fprintf(stderr, "[Erro Sintatico] Linha %d: fim de arquivo inesperado.\n", yylineno); 
+    } 
+    else { 
+        fprintf(stderr, "[Erro Sintatico] Linha %d: proximo a '%s'.\n", yylineno, yytext);
+    } 
 }
 
 int main(int argc, char **argv) {
@@ -1549,8 +1550,9 @@ int main(int argc, char **argv) {
     int res = yyparse();
     fclose(out_c);
     fclose(yyin);
-
-    if (res != 0 || obter_erros_semanticos() > 0) {
+    
+    imprimir_erros_semanticos();
+    if (res != 0 || obter_qtd_erros_semanticos() > 0) {
         remove(nome_c); /* Remove o arquivo C se houve erro */
         return 1;
     }
@@ -1563,7 +1565,7 @@ int main(int argc, char **argv) {
         fprintf(stderr, "Erro ao compilar %s com o gcc.\n", nome_c);
         return 1;
     }
-
+    
     printf("Executavel './%s' gerado com sucesso.\n", nome_base);
     return 0;
 }
