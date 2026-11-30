@@ -134,7 +134,8 @@ extern int yydebug;
     REAL_NUM = 306,                /* REAL_NUM  */
     ID = 307,                      /* ID  */
     STRUCT_ID = 308,               /* STRUCT_ID  */
-    STRING_LITERAL = 309           /* STRING_LITERAL  */
+    TIPO_INEXISTENTE = 309,        /* TIPO_INEXISTENTE  */
+    STRING_LITERAL = 310           /* STRING_LITERAL  */
   };
   typedef enum yytokentype yytoken_kind_t;
 #endif
@@ -143,7 +144,7 @@ extern int yydebug;
 #if ! defined YYSTYPE && ! defined YYSTYPE_IS_DECLARED
 union YYSTYPE
 {
-#line 186 "parserTaPyoCa.y"
+#line 200 "parserTaPyoCa.y"
 
     int ival;
     double fval;
@@ -152,7 +153,7 @@ union YYSTYPE
     ListaParams *plist;
     ListaArgs *alist;
 
-#line 156 "y.tab.h"
+#line 157 "y.tab.h"
 
 };
 typedef union YYSTYPE YYSTYPE;

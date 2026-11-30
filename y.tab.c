@@ -73,6 +73,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdarg.h>
+#include <ctype.h>
 #include "semantico.h"
 
 #define MAX_IFS 100
@@ -205,14 +206,27 @@ static char *tipo_para_c(Tipo t) {
     return strdup(buf);
 }
 
+/* 1 se a string e um identificador simples (ex: "v"), 0 caso contrario (ex: "v[i]", "(*v)") */
+static int ident_simples(const char *s) {
+    if (!(isalpha((unsigned char)s[0]) || s[0] == '_')) return 0;
+    for (; *s; s++) if (!(isalnum((unsigned char)*s) || *s == '_')) return 0;
+    return 1;
+}
+
 /* ---------- estruturas auxiliares para o semantico ---------- */
 
 static Tipo retorno_esperado;
 static int encontrou_return = 0;
 static StructDef *struct_atual = NULL;   /* struct sendo declarada no momento */
+static int num_mains = 0;                /* quantas funcoes 'main' foram declaradas */
+
+/* Guarda a ultima chamada a swap para a trilha de depuracao mostrar "[swap] swap(a, b)"
+   em vez do codigo C expandido. swap_c_txt = C gerado; swap_src_txt = texto original. */
+static char *swap_c_txt = NULL;
+static char *swap_src_txt = NULL;
 
 
-#line 216 "y.tab.c"
+#line 230 "y.tab.c"
 
 # ifndef YY_CAST
 #  ifdef __cplusplus
@@ -274,7 +288,7 @@ extern int yydebug;
         char *c_texto;
     } ListaArgs;
 
-#line 278 "y.tab.c"
+#line 292 "y.tab.c"
 
 /* Token kinds.  */
 #ifndef YYTOKENTYPE
@@ -336,7 +350,8 @@ extern int yydebug;
     REAL_NUM = 306,                /* REAL_NUM  */
     ID = 307,                      /* ID  */
     STRUCT_ID = 308,               /* STRUCT_ID  */
-    STRING_LITERAL = 309           /* STRING_LITERAL  */
+    TIPO_INEXISTENTE = 309,        /* TIPO_INEXISTENTE  */
+    STRING_LITERAL = 310           /* STRING_LITERAL  */
   };
   typedef enum yytokentype yytoken_kind_t;
 #endif
@@ -345,7 +360,7 @@ extern int yydebug;
 #if ! defined YYSTYPE && ! defined YYSTYPE_IS_DECLARED
 union YYSTYPE
 {
-#line 186 "parserTaPyoCa.y"
+#line 200 "parserTaPyoCa.y"
 
     int ival;
     double fval;
@@ -354,7 +369,7 @@ union YYSTYPE
     ListaParams *plist;
     ListaArgs *alist;
 
-#line 358 "y.tab.c"
+#line 373 "y.tab.c"
 
 };
 typedef union YYSTYPE YYSTYPE;
@@ -428,62 +443,63 @@ enum yysymbol_kind_t
   YYSYMBOL_REAL_NUM = 51,                  /* REAL_NUM  */
   YYSYMBOL_ID = 52,                        /* ID  */
   YYSYMBOL_STRUCT_ID = 53,                 /* STRUCT_ID  */
-  YYSYMBOL_STRING_LITERAL = 54,            /* STRING_LITERAL  */
-  YYSYMBOL_YYACCEPT = 55,                  /* $accept  */
-  YYSYMBOL_programa = 56,                  /* programa  */
-  YYSYMBOL_declaracoes_globais = 57,       /* declaracoes_globais  */
-  YYSYMBOL_declaracao = 58,                /* declaracao  */
-  YYSYMBOL_declaracao_struct = 59,         /* declaracao_struct  */
-  YYSYMBOL_60_1 = 60,                      /* $@1  */
-  YYSYMBOL_corpo_struct = 61,              /* corpo_struct  */
-  YYSYMBOL_campos = 62,                    /* campos  */
-  YYSYMBOL_campo = 63,                     /* campo  */
-  YYSYMBOL_main_block = 64,                /* main_block  */
-  YYSYMBOL_65_2 = 65,                      /* $@2  */
-  YYSYMBOL_subrotina = 66,                 /* subrotina  */
-  YYSYMBOL_67_3 = 67,                      /* $@3  */
-  YYSYMBOL_tipo_opt = 68,                  /* tipo_opt  */
-  YYSYMBOL_parametros_opt = 69,            /* parametros_opt  */
-  YYSYMBOL_lista_parametros = 70,          /* lista_parametros  */
-  YYSYMBOL_comandos = 71,                  /* comandos  */
-  YYSYMBOL_corpo_bloco = 72,               /* corpo_bloco  */
-  YYSYMBOL_comando = 73,                   /* comando  */
-  YYSYMBOL_comandoprint = 74,              /* comandoprint  */
-  YYSYMBOL_declaracaovar = 75,             /* declaracaovar  */
-  YYSYMBOL_atribuicao = 76,                /* atribuicao  */
-  YYSYMBOL_comandowhile = 77,              /* comandowhile  */
-  YYSYMBOL_78_4 = 78,                      /* $@4  */
-  YYSYMBOL_comandoif = 79,                 /* comandoif  */
-  YYSYMBOL_80_5 = 80,                      /* $@5  */
-  YYSYMBOL_cauda_if = 81,                  /* cauda_if  */
-  YYSYMBOL_82_6 = 82,                      /* $@6  */
-  YYSYMBOL_comandobreak = 83,              /* comandobreak  */
-  YYSYMBOL_retorno = 84,                   /* retorno  */
-  YYSYMBOL_chamadafuncao = 85,             /* chamadafuncao  */
-  YYSYMBOL_argumentos_opt = 86,            /* argumentos_opt  */
-  YYSYMBOL_lista_argumentos = 87,          /* lista_argumentos  */
-  YYSYMBOL_tipo = 88,                      /* tipo  */
-  YYSYMBOL_expressao = 89,                 /* expressao  */
-  YYSYMBOL_explogica = 90,                 /* explogica  */
-  YYSYMBOL_exp_and = 91,                   /* exp_and  */
-  YYSYMBOL_exp_not = 92,                   /* exp_not  */
-  YYSYMBOL_exprelacional = 93,             /* exprelacional  */
-  YYSYMBOL_op_relacional = 94,             /* op_relacional  */
-  YYSYMBOL_exparitmetica = 95,             /* exparitmetica  */
-  YYSYMBOL_termo = 96,                     /* termo  */
-  YYSYMBOL_unario = 97,                    /* unario  */
-  YYSYMBOL_potencia = 98,                  /* potencia  */
-  YYSYMBOL_l_value = 99,                   /* l_value  */
-  YYSYMBOL_fator = 100,                    /* fator  */
-  YYSYMBOL_arrayLiteral = 101,             /* arrayLiteral  */
-  YYSYMBOL_array_elements_opt = 102        /* array_elements_opt  */
+  YYSYMBOL_TIPO_INEXISTENTE = 54,          /* TIPO_INEXISTENTE  */
+  YYSYMBOL_STRING_LITERAL = 55,            /* STRING_LITERAL  */
+  YYSYMBOL_YYACCEPT = 56,                  /* $accept  */
+  YYSYMBOL_programa = 57,                  /* programa  */
+  YYSYMBOL_declaracoes_globais = 58,       /* declaracoes_globais  */
+  YYSYMBOL_declaracao = 59,                /* declaracao  */
+  YYSYMBOL_declaracao_struct = 60,         /* declaracao_struct  */
+  YYSYMBOL_61_1 = 61,                      /* $@1  */
+  YYSYMBOL_corpo_struct = 62,              /* corpo_struct  */
+  YYSYMBOL_campos = 63,                    /* campos  */
+  YYSYMBOL_campo = 64,                     /* campo  */
+  YYSYMBOL_main_block = 65,                /* main_block  */
+  YYSYMBOL_66_2 = 66,                      /* $@2  */
+  YYSYMBOL_subrotina = 67,                 /* subrotina  */
+  YYSYMBOL_68_3 = 68,                      /* $@3  */
+  YYSYMBOL_tipo_opt = 69,                  /* tipo_opt  */
+  YYSYMBOL_parametros_opt = 70,            /* parametros_opt  */
+  YYSYMBOL_lista_parametros = 71,          /* lista_parametros  */
+  YYSYMBOL_comandos = 72,                  /* comandos  */
+  YYSYMBOL_corpo_bloco = 73,               /* corpo_bloco  */
+  YYSYMBOL_comando = 74,                   /* comando  */
+  YYSYMBOL_comandoprint = 75,              /* comandoprint  */
+  YYSYMBOL_declaracaovar = 76,             /* declaracaovar  */
+  YYSYMBOL_atribuicao = 77,                /* atribuicao  */
+  YYSYMBOL_comandowhile = 78,              /* comandowhile  */
+  YYSYMBOL_79_4 = 79,                      /* $@4  */
+  YYSYMBOL_comandoif = 80,                 /* comandoif  */
+  YYSYMBOL_81_5 = 81,                      /* $@5  */
+  YYSYMBOL_cauda_if = 82,                  /* cauda_if  */
+  YYSYMBOL_83_6 = 83,                      /* $@6  */
+  YYSYMBOL_comandobreak = 84,              /* comandobreak  */
+  YYSYMBOL_retorno = 85,                   /* retorno  */
+  YYSYMBOL_chamadafuncao = 86,             /* chamadafuncao  */
+  YYSYMBOL_argumentos_opt = 87,            /* argumentos_opt  */
+  YYSYMBOL_lista_argumentos = 88,          /* lista_argumentos  */
+  YYSYMBOL_tipo = 89,                      /* tipo  */
+  YYSYMBOL_expressao = 90,                 /* expressao  */
+  YYSYMBOL_explogica = 91,                 /* explogica  */
+  YYSYMBOL_exp_and = 92,                   /* exp_and  */
+  YYSYMBOL_exp_not = 93,                   /* exp_not  */
+  YYSYMBOL_exprelacional = 94,             /* exprelacional  */
+  YYSYMBOL_op_relacional = 95,             /* op_relacional  */
+  YYSYMBOL_exparitmetica = 96,             /* exparitmetica  */
+  YYSYMBOL_termo = 97,                     /* termo  */
+  YYSYMBOL_unario = 98,                    /* unario  */
+  YYSYMBOL_potencia = 99,                  /* potencia  */
+  YYSYMBOL_l_value = 100,                  /* l_value  */
+  YYSYMBOL_fator = 101,                    /* fator  */
+  YYSYMBOL_arrayLiteral = 102,             /* arrayLiteral  */
+  YYSYMBOL_array_elements_opt = 103        /* array_elements_opt  */
 };
 typedef enum yysymbol_kind_t yysymbol_kind_t;
 
 
 
 /* Unqualified %code blocks.  */
-#line 173 "parserTaPyoCa.y"
+#line 187 "parserTaPyoCa.y"
 
     static void free_lista_args(ListaArgs *la) {
         if (!la) return;
@@ -496,7 +512,7 @@ typedef enum yysymbol_kind_t yysymbol_kind_t;
         free(la);
     }
 
-#line 500 "y.tab.c"
+#line 516 "y.tab.c"
 
 #ifdef short
 # undef short
@@ -817,21 +833,21 @@ union yyalloc
 #endif /* !YYCOPY_NEEDED */
 
 /* YYFINAL -- State number of the termination state.  */
-#define YYFINAL  19
+#define YYFINAL  20
 /* YYLAST -- Last index in YYTABLE.  */
-#define YYLAST   308
+#define YYLAST   339
 
 /* YYNTOKENS -- Number of terminals.  */
-#define YYNTOKENS  55
+#define YYNTOKENS  56
 /* YYNNTS -- Number of nonterminals.  */
 #define YYNNTS  48
 /* YYNRULES -- Number of rules.  */
-#define YYNRULES  114
+#define YYNRULES  116
 /* YYNSTATES -- Number of states.  */
-#define YYNSTATES  202
+#define YYNSTATES  205
 
 /* YYMAXUTOK -- Last valid token kind.  */
-#define YYMAXUTOK   309
+#define YYMAXUTOK   310
 
 
 /* YYTRANSLATE(TOKEN-NUM) -- Symbol number corresponding to TOKEN-NUM
@@ -875,25 +891,26 @@ static const yytype_int8 yytranslate[] =
       15,    16,    17,    18,    19,    20,    21,    22,    23,    24,
       25,    26,    27,    28,    29,    30,    31,    32,    33,    34,
       35,    36,    37,    38,    39,    40,    41,    42,    43,    44,
-      45,    46,    47,    48,    49,    50,    51,    52,    53,    54
+      45,    46,    47,    48,    49,    50,    51,    52,    53,    54,
+      55
 };
 
 #if YYDEBUG
 /* YYRLINE[YYN] -- Source line where rule number YYN was defined.  */
 static const yytype_int16 yyrline[] =
 {
-       0,   221,   221,   233,   234,   238,   239,   240,   247,   246,
-     268,   269,   273,   274,   278,   287,   302,   301,   323,   322,
-     363,   364,   368,   370,   380,   405,   422,   447,   469,   470,
-     474,   475,   479,   480,   481,   482,   483,   484,   485,   486,
-     490,   560,   603,   644,   660,   677,   697,   711,   749,   767,
-     795,   794,   853,   852,   885,   900,   899,   931,   945,   962,
-     977,  1113,  1115,  1125,  1146,  1161,  1182,  1202,  1203,  1204,
-    1205,  1206,  1207,  1213,  1217,  1224,  1228,  1235,  1239,  1246,
-    1250,  1264,  1268,  1269,  1270,  1271,  1272,  1273,  1277,  1284,
-    1291,  1295,  1302,  1309,  1313,  1320,  1327,  1331,  1342,  1346,
-    1382,  1406,  1436,  1437,  1438,  1439,  1440,  1441,  1442,  1443,
-    1444,  1445,  1449,  1490,  1492
+       0,   236,   236,   251,   252,   256,   257,   258,   265,   264,
+     286,   287,   291,   292,   296,   305,   320,   319,   345,   344,
+     385,   386,   390,   392,   402,   427,   444,   469,   491,   492,
+     496,   497,   501,   502,   503,   504,   505,   506,   512,   513,
+     517,   587,   630,   671,   687,   704,   724,   738,   776,   794,
+     822,   821,   880,   879,   912,   927,   926,   958,   972,   989,
+     998,  1013,  1169,  1171,  1181,  1202,  1217,  1238,  1258,  1259,
+    1260,  1261,  1262,  1263,  1268,  1274,  1278,  1285,  1289,  1296,
+    1300,  1307,  1311,  1325,  1329,  1330,  1331,  1332,  1333,  1334,
+    1338,  1345,  1352,  1356,  1363,  1370,  1374,  1381,  1388,  1392,
+    1403,  1407,  1443,  1467,  1497,  1498,  1499,  1500,  1501,  1502,
+    1503,  1504,  1505,  1506,  1510,  1551,  1553
 };
 #endif
 
@@ -916,16 +933,17 @@ static const char *const yytname[] =
   "NULL_VAL", "LT", "LEQ", "GT", "GEQ", "EQ", "NEQ", "AND", "OR", "NOT",
   "PLUS", "MINUS", "MUL", "DIV", "POW", "PRINT", "READ", "REF", "STRUCT",
   "ENDSTRUCT", "DOT", "BREAK", "INT_NUM", "REAL_NUM", "ID", "STRUCT_ID",
-  "STRING_LITERAL", "$accept", "programa", "declaracoes_globais",
-  "declaracao", "declaracao_struct", "$@1", "corpo_struct", "campos",
-  "campo", "main_block", "$@2", "subrotina", "$@3", "tipo_opt",
-  "parametros_opt", "lista_parametros", "comandos", "corpo_bloco",
-  "comando", "comandoprint", "declaracaovar", "atribuicao", "comandowhile",
-  "$@4", "comandoif", "$@5", "cauda_if", "$@6", "comandobreak", "retorno",
-  "chamadafuncao", "argumentos_opt", "lista_argumentos", "tipo",
-  "expressao", "explogica", "exp_and", "exp_not", "exprelacional",
-  "op_relacional", "exparitmetica", "termo", "unario", "potencia",
-  "l_value", "fator", "arrayLiteral", "array_elements_opt", YY_NULLPTR
+  "TIPO_INEXISTENTE", "STRING_LITERAL", "$accept", "programa",
+  "declaracoes_globais", "declaracao", "declaracao_struct", "$@1",
+  "corpo_struct", "campos", "campo", "main_block", "$@2", "subrotina",
+  "$@3", "tipo_opt", "parametros_opt", "lista_parametros", "comandos",
+  "corpo_bloco", "comando", "comandoprint", "declaracaovar", "atribuicao",
+  "comandowhile", "$@4", "comandoif", "$@5", "cauda_if", "$@6",
+  "comandobreak", "retorno", "chamadafuncao", "argumentos_opt",
+  "lista_argumentos", "tipo", "expressao", "explogica", "exp_and",
+  "exp_not", "exprelacional", "op_relacional", "exparitmetica", "termo",
+  "unario", "potencia", "l_value", "fator", "arrayLiteral",
+  "array_elements_opt", YY_NULLPTR
 };
 
 static const char *
@@ -935,7 +953,7 @@ yysymbol_name (yysymbol_kind_t yysymbol)
 }
 #endif
 
-#define YYPACT_NINF (-115)
+#define YYPACT_NINF (-112)
 
 #define yypact_value_is_default(Yyn) \
   ((Yyn) == YYPACT_NINF)
@@ -949,27 +967,27 @@ yysymbol_name (yysymbol_kind_t yysymbol)
    STATE-NUM.  */
 static const yytype_int16 yypact[] =
 {
-      23,     6,   133,   -38,    22,    23,  -115,  -115,  -115,  -115,
-      18,  -115,  -115,  -115,  -115,  -115,   -28,     4,  -115,  -115,
-    -115,  -115,    24,     8,    25,    29,    47,  -115,    61,    69,
-     133,    31,    67,   -10,  -115,    38,  -115,    78,    -9,  -115,
-     226,  -115,    21,    83,   244,    84,  -115,    85,   133,    36,
-    -115,   133,    91,    52,  -115,  -115,   203,    94,    95,    97,
-     133,  -115,    98,   115,  -115,  -115,  -115,  -115,  -115,  -115,
-    -115,  -115,    57,    -8,  -115,    69,    59,  -115,    60,  -115,
-    -115,   203,   124,  -115,  -115,  -115,   203,    56,    56,  -115,
-    -115,  -115,  -115,  -115,    86,    88,  -115,  -115,   269,   -32,
-    -115,  -115,   -14,    82,  -115,   203,   203,   124,    65,    11,
-    -115,   113,    92,   203,    75,   121,  -115,  -115,   128,    89,
-     122,  -115,   116,  -115,  -115,  -115,   203,   203,  -115,  -115,
-    -115,  -115,  -115,  -115,    56,    56,    56,    56,    56,    56,
-     135,   142,   149,   122,   136,   150,   154,   144,   156,    89,
-    -115,   146,  -115,   158,  -115,  -115,   -14,   163,  -115,    88,
-    -115,   -32,   -32,   -22,  -115,  -115,  -115,  -115,  -115,  -115,
-     183,  -115,  -115,   162,  -115,   168,   -14,  -115,  -115,    89,
-    -115,   171,   173,    89,  -115,   175,  -115,   -14,    69,    69,
-     -14,  -115,     2,   166,  -115,  -115,  -115,  -115,   186,    69,
-     176,  -115
+      -1,     4,   285,   -42,    15,    -1,  -112,  -112,  -112,  -112,
+       7,  -112,  -112,  -112,  -112,  -112,  -112,   -26,     8,  -112,
+    -112,  -112,  -112,    28,     5,    29,    30,    59,  -112,    66,
+      71,   285,    32,    68,   -10,  -112,    34,  -112,    76,    -8,
+    -112,   279,  -112,    23,    80,   244,    81,  -112,    83,   285,
+       9,  -112,   285,    84,    48,  -112,  -112,   186,    88,    89,
+      90,   285,  -112,    95,   104,  -112,  -112,  -112,  -112,  -112,
+    -112,  -112,  -112,    49,    -7,  -112,    71,    50,  -112,    51,
+    -112,  -112,   186,   107,  -112,  -112,  -112,   186,   205,   205,
+    -112,  -112,  -112,  -112,  -112,    87,    91,  -112,  -112,   282,
+     -22,  -112,  -112,   -14,    82,  -112,   186,   186,   107,    67,
+      12,  -112,   116,    70,   186,    78,   121,  -112,  -112,   131,
+      86,   128,  -112,   117,  -112,  -112,  -112,   186,   186,  -112,
+    -112,  -112,  -112,  -112,  -112,   205,   205,   205,   205,   205,
+     205,   137,   138,   142,   128,   136,   151,   155,   156,   127,
+     147,    86,  -112,   141,  -112,   162,  -112,  -112,   -14,   146,
+    -112,    91,  -112,   -22,   -22,   -18,  -112,  -112,  -112,  -112,
+    -112,  -112,   166,  -112,  -112,  -112,   165,  -112,   170,   -14,
+    -112,  -112,    86,  -112,   174,   175,    86,  -112,   171,  -112,
+     -14,    71,    71,   -14,  -112,     6,   167,  -112,  -112,  -112,
+    -112,   182,    71,   172,  -112
 };
 
 /* YYDEFACT[STATE-NUM] -- Default reduction number in state STATE-NUM.
@@ -978,46 +996,46 @@ static const yytype_int16 yypact[] =
 static const yytype_int8 yydefact[] =
 {
        0,     0,    21,     0,     0,     2,     4,     7,     6,     5,
-       0,    67,    69,    68,    70,    71,     0,    20,     8,     1,
-       3,    16,     0,     0,     0,     0,    23,    72,    11,    31,
-       0,     0,    22,     0,    13,     0,    29,     0,     0,    18,
-       0,    27,     0,     0,     0,     0,    25,     0,     0,     0,
-      10,     0,     0,     0,     9,    30,     0,     0,     0,     0,
-       0,    57,    99,     0,    39,    32,    33,    35,    34,    36,
-      38,    37,     0,     0,    17,    31,     0,    26,     0,    12,
-      15,     0,   114,   107,   108,   109,     0,     0,     0,   104,
-     105,   106,   102,    58,    73,    75,    77,    79,    81,    90,
-      93,    96,   103,    98,   110,     0,     0,    62,     0,    62,
-      28,    43,     0,     0,     0,     0,    24,    14,     0,     0,
-     113,    66,     0,    78,    95,    94,     0,     0,    82,    83,
-      84,    85,    86,    87,     0,     0,     0,     0,     0,     0,
-       0,     0,     0,    61,    46,     0,     0,     0,     0,     0,
-      49,     0,   101,     0,   111,    99,    64,     0,   112,    74,
-      76,    88,    89,    80,    91,    92,    97,    52,    50,    40,
-       0,    59,    60,     0,    42,     0,    48,   100,    19,     0,
-      65,     0,     0,     0,    45,     0,    47,    63,    31,    31,
-      44,    41,     0,     0,    55,    54,    53,    51,     0,    31,
-       0,    56
+       0,    68,    70,    69,    71,    72,    73,     0,    20,     8,
+       1,     3,    16,     0,     0,     0,     0,    23,    74,    11,
+      31,     0,     0,    22,     0,    13,     0,    29,     0,     0,
+      18,     0,    27,     0,     0,     0,     0,    25,     0,     0,
+       0,    10,     0,     0,     0,     9,    30,     0,     0,     0,
+       0,     0,    57,   101,     0,    39,    32,    33,    35,    34,
+      36,    38,    37,     0,     0,    17,    31,     0,    26,     0,
+      12,    15,     0,   116,   109,   110,   111,     0,     0,     0,
+     106,   107,   108,   104,    58,    75,    77,    79,    81,    83,
+      92,    95,    98,   105,   100,   112,     0,     0,    63,     0,
+      63,    28,    43,     0,     0,     0,     0,    24,    14,     0,
+       0,   115,    67,     0,    80,    97,    96,     0,     0,    84,
+      85,    86,    87,    88,    89,     0,     0,     0,     0,     0,
+       0,     0,     0,     0,    62,    46,     0,     0,     0,     0,
+       0,     0,    49,     0,   103,     0,   113,   101,    65,     0,
+     114,    76,    78,    90,    91,    82,    93,    94,    99,    52,
+      50,    40,     0,    60,    59,    61,     0,    42,     0,    48,
+     102,    19,     0,    66,     0,     0,     0,    45,     0,    47,
+      64,    31,    31,    44,    41,     0,     0,    55,    54,    53,
+      51,     0,    31,     0,    56
 };
 
 /* YYPGOTO[NTERM-NUM].  */
 static const yytype_int16 yypgoto[] =
 {
-    -115,  -115,  -115,   192,  -115,  -115,  -115,  -115,  -115,  -115,
-    -115,  -115,  -115,  -115,  -115,  -115,  -115,   -74,  -115,  -115,
-    -115,  -115,  -115,  -115,  -115,  -115,  -115,  -115,  -115,  -115,
-     155,    96,   130,   230,   -54,  -115,    77,   -80,  -115,  -115,
-      70,  -114,   -84,  -115,   -44,  -115,  -115,  -115
+    -112,  -112,  -112,   190,  -112,  -112,  -112,  -112,  -112,  -112,
+    -112,  -112,  -112,  -112,  -112,  -112,  -112,   -75,  -112,  -112,
+    -112,  -112,  -112,  -112,  -112,  -112,  -112,  -112,  -112,  -112,
+     154,    92,   123,   234,   -54,  -112,    73,   -70,  -112,  -112,
+      85,  -111,   -84,  -112,   -45,  -112,  -112,  -112
 };
 
 /* YYDEFGOTO[NTERM-NUM].  */
 static const yytype_uint8 yydefgoto[] =
 {
-       0,     4,     5,     6,     7,    24,    35,    42,    52,     8,
-      25,     9,    47,    16,    31,    32,    44,    37,    63,    64,
-      65,    66,    67,   182,    68,   181,   196,   198,    69,    70,
-      92,   142,   143,    17,   121,    94,    95,    96,    97,   136,
-      98,    99,   100,   101,   102,   103,   104,   122
+       0,     4,     5,     6,     7,    25,    36,    43,    53,     8,
+      26,     9,    48,    17,    32,    33,    45,    38,    64,    65,
+      66,    67,    68,   185,    69,   184,   199,   201,    70,    71,
+      93,   143,   144,    18,   122,    95,    96,    97,    98,   137,
+      99,   100,   101,   102,   103,   104,   105,   123
 };
 
 /* YYTABLE[YYPACT[STATE-NUM]] -- What to do in state STATE-NUM.  If
@@ -1025,116 +1043,122 @@ static const yytype_uint8 yydefgoto[] =
    number is the opposite.  If YYTABLE_NINF, syntax error.  */
 static const yytype_uint8 yytable[] =
 {
-      73,   115,    93,   124,   125,   112,   123,   113,   137,   138,
-      10,    23,    23,   113,    18,    81,   134,   135,   194,   195,
-     161,   162,    19,    21,    22,    23,     1,   118,    26,    50,
-      27,    28,    82,     2,   114,    29,    39,    83,    84,    85,
-     114,    11,    41,    46,    12,    13,    14,   160,    86,    87,
-      88,   140,   141,   164,   165,   166,   119,    23,   150,   151,
-      81,    89,    90,    62,   145,    91,    51,    11,    34,     3,
-      12,    13,    14,    23,    15,   156,    36,    82,    23,    40,
-      23,    23,    83,    84,    85,    43,    23,    45,    77,    54,
-      74,    75,    30,   174,    87,    88,    81,    79,   105,   106,
-      15,   107,   109,   180,    80,   176,    89,    90,    62,   111,
-      91,   116,   117,    82,   192,   193,   184,   144,    83,    84,
-      85,   110,   126,   127,   139,   200,   147,   152,    81,    86,
-      87,    88,   153,   154,   157,   187,   148,   149,   158,   190,
-     167,   155,    89,    90,    62,    82,    91,   168,    81,   170,
-      83,    84,    85,    11,   169,   171,    12,    13,    14,   172,
-     175,    86,    87,    88,   178,    82,   185,    81,   177,   119,
-      83,    84,    85,   186,    89,    90,    62,   188,    91,   189,
-     191,    86,    87,    88,    82,   197,    15,    81,   173,    83,
-      84,    85,   199,   201,    89,    90,    62,    20,    91,    71,
-      86,    87,    88,   159,    82,   146,   163,    81,   179,    83,
-      84,    85,   120,    89,    90,    62,     0,    91,     0,     0,
-      86,    87,    88,     0,    82,     0,     0,     0,   183,    83,
-      84,    85,     0,    89,    90,    62,     0,    91,     0,     0,
-      86,    87,    88,     0,     0,     0,    11,     0,     0,    12,
-      13,    14,    55,    89,    90,    62,    33,    91,    56,    57,
-      38,     0,    58,     0,    11,     0,     0,    12,    13,    14,
-      49,    48,    53,     0,    72,     0,     0,     0,    76,    15,
-       0,    78,     0,     0,     0,     0,     0,    59,     0,    60,
-     108,     0,     0,    61,     0,     0,    62,    15,   128,   129,
-     130,   131,   132,   133,     0,     0,     0,   134,   135
+      74,   116,     1,    94,   125,   126,   113,   114,    10,     2,
+      19,    24,    22,    24,   114,    20,    82,   124,   138,   139,
+     135,   136,   197,   198,   163,   164,    23,    28,   119,    24,
+      24,    51,    27,    83,   115,    29,    30,    40,    84,    85,
+      86,   115,    42,    11,    47,     3,    12,    13,    14,    87,
+      88,    89,   141,   142,   166,   167,   168,   120,   162,   152,
+     153,    78,    90,    91,    63,   146,   147,    92,    52,    24,
+      24,    24,    24,    35,    82,   158,    15,    16,    37,    11,
+      41,    44,    12,    13,    14,    46,    55,    75,    24,    76,
+      80,    83,   106,   107,   108,   177,    84,    85,    86,   110,
+      81,   112,   117,   118,    31,   183,   179,    87,    88,    89,
+     111,    82,    15,    16,   150,   151,   195,   196,   187,   145,
+      90,    91,    63,   127,   140,    92,   128,   203,    83,   149,
+     154,    82,   155,    84,    85,    86,   156,   190,   157,   160,
+     159,   193,   169,   170,    87,    88,    89,   171,    83,   172,
+      82,   178,   120,    84,    85,    86,   173,    90,    91,    63,
+     174,   175,    92,   180,    87,    88,    89,    83,   181,   188,
+      82,   176,    84,    85,    86,   189,   194,    90,    91,    63,
+     191,   192,    92,    87,    88,    89,   200,    83,   202,   204,
+      82,   182,    84,    85,    86,    21,    90,    91,    63,    72,
+     161,    92,   148,    87,    88,    89,   121,    83,     0,    82,
+       0,   186,    84,    85,    86,     0,    90,    91,    63,     0,
+       0,    92,   165,    87,    88,    89,    83,     0,     0,     0,
+       0,    84,    85,    86,     0,     0,    90,    91,    63,     0,
+       0,    92,     0,    88,    89,     0,     0,     0,     0,     0,
+       0,     0,    56,     0,     0,    90,    91,    63,    57,    58,
+      92,    34,    59,     0,    11,    39,     0,    12,    13,    14,
+       0,     0,     0,     0,     0,    50,     0,    54,     0,    73,
+       0,     0,     0,    77,     0,     0,    79,    60,     0,    61,
+       0,     0,     0,    62,     0,   109,    63,    15,    16,    11,
+       0,     0,    12,    13,    14,    11,     0,     0,    12,    13,
+      14,   129,   130,   131,   132,   133,   134,     0,     0,     0,
+     135,   136,     0,     0,    49,     0,     0,     0,     0,     0,
+       0,     0,    15,    16,     0,     0,     0,     0,    15,    16
 };
 
 static const yytype_int16 yycheck[] =
 {
-      44,    75,    56,    87,    88,    13,    86,    21,    40,    41,
-       4,    21,    21,    21,    52,     4,    38,    39,    16,    17,
-     134,   135,     0,     5,    52,    21,     3,    81,     4,     8,
-      22,     6,    21,    10,    48,     6,     5,    26,    27,    28,
-      48,    20,    52,    52,    23,    24,    25,   127,    37,    38,
-      39,   105,   106,   137,   138,   139,    45,    21,   112,   113,
-       4,    50,    51,    52,    53,    54,    45,    20,     7,    46,
-      23,    24,    25,    21,    53,   119,     7,    21,    21,    12,
-      21,    21,    26,    27,    28,    47,    21,     9,    52,     6,
-       6,     6,    45,   147,    38,    39,     4,     6,     4,     4,
-      53,     4,     4,   157,    52,   149,    50,    51,    52,    52,
-      54,    52,    52,    21,   188,   189,   170,    52,    26,    27,
-      28,     6,    36,    35,    42,   199,    13,    52,     4,    37,
-      38,    39,    11,     5,    12,   179,    44,    45,    22,   183,
-       5,    52,    50,    51,    52,    21,    54,     5,     4,    13,
-      26,    27,    28,    20,     5,     5,    23,    24,    25,     5,
-       4,    37,    38,    39,     6,    21,     4,     4,    22,    45,
-      26,    27,    28,     5,    50,    51,    52,     6,    54,     6,
-       5,    37,    38,    39,    21,    19,    53,     4,    44,    26,
-      27,    28,     6,    17,    50,    51,    52,     5,    54,    44,
-      37,    38,    39,   126,    21,   109,   136,     4,    45,    26,
-      27,    28,    82,    50,    51,    52,    -1,    54,    -1,    -1,
-      37,    38,    39,    -1,    21,    -1,    -1,    -1,    45,    26,
-      27,    28,    -1,    50,    51,    52,    -1,    54,    -1,    -1,
-      37,    38,    39,    -1,    -1,    -1,    20,    -1,    -1,    23,
-      24,    25,     8,    50,    51,    52,    26,    54,    14,    15,
-      30,    -1,    18,    -1,    20,    -1,    -1,    23,    24,    25,
-      40,    45,    42,    -1,    44,    -1,    -1,    -1,    48,    53,
-      -1,    51,    -1,    -1,    -1,    -1,    -1,    43,    -1,    45,
-      60,    -1,    -1,    49,    -1,    -1,    52,    53,    29,    30,
-      31,    32,    33,    34,    -1,    -1,    -1,    38,    39
+      45,    76,     3,    57,    88,    89,    13,    21,     4,    10,
+      52,    21,     5,    21,    21,     0,     4,    87,    40,    41,
+      38,    39,    16,    17,   135,   136,    52,    22,    82,    21,
+      21,     8,     4,    21,    48,     6,     6,     5,    26,    27,
+      28,    48,    52,    20,    52,    46,    23,    24,    25,    37,
+      38,    39,   106,   107,   138,   139,   140,    45,   128,   113,
+     114,    52,    50,    51,    52,    53,    54,    55,    45,    21,
+      21,    21,    21,     7,     4,   120,    53,    54,     7,    20,
+      12,    47,    23,    24,    25,     9,     6,     6,    21,     6,
+       6,    21,     4,     4,     4,   149,    26,    27,    28,     4,
+      52,    52,    52,    52,    45,   159,   151,    37,    38,    39,
+       6,     4,    53,    54,    44,    45,   191,   192,   172,    52,
+      50,    51,    52,    36,    42,    55,    35,   202,    21,    13,
+      52,     4,    11,    26,    27,    28,     5,   182,    52,    22,
+      12,   186,     5,     5,    37,    38,    39,     5,    21,    13,
+       4,     4,    45,    26,    27,    28,     5,    50,    51,    52,
+       5,     5,    55,    22,    37,    38,    39,    21,     6,     4,
+       4,    44,    26,    27,    28,     5,     5,    50,    51,    52,
+       6,     6,    55,    37,    38,    39,    19,    21,     6,    17,
+       4,    45,    26,    27,    28,     5,    50,    51,    52,    45,
+     127,    55,   110,    37,    38,    39,    83,    21,    -1,     4,
+      -1,    45,    26,    27,    28,    -1,    50,    51,    52,    -1,
+      -1,    55,   137,    37,    38,    39,    21,    -1,    -1,    -1,
+      -1,    26,    27,    28,    -1,    -1,    50,    51,    52,    -1,
+      -1,    55,    -1,    38,    39,    -1,    -1,    -1,    -1,    -1,
+      -1,    -1,     8,    -1,    -1,    50,    51,    52,    14,    15,
+      55,    27,    18,    -1,    20,    31,    -1,    23,    24,    25,
+      -1,    -1,    -1,    -1,    -1,    41,    -1,    43,    -1,    45,
+      -1,    -1,    -1,    49,    -1,    -1,    52,    43,    -1,    45,
+      -1,    -1,    -1,    49,    -1,    61,    52,    53,    54,    20,
+      -1,    -1,    23,    24,    25,    20,    -1,    -1,    23,    24,
+      25,    29,    30,    31,    32,    33,    34,    -1,    -1,    -1,
+      38,    39,    -1,    -1,    45,    -1,    -1,    -1,    -1,    -1,
+      -1,    -1,    53,    54,    -1,    -1,    -1,    -1,    53,    54
 };
 
 /* YYSTOS[STATE-NUM] -- The symbol kind of the accessing symbol of
    state STATE-NUM.  */
 static const yytype_int8 yystos[] =
 {
-       0,     3,    10,    46,    56,    57,    58,    59,    64,    66,
-       4,    20,    23,    24,    25,    53,    68,    88,    52,     0,
-      58,     5,    52,    21,    60,    65,     4,    22,     6,     6,
-      45,    69,    70,    88,     7,    61,     7,    72,    88,     5,
-      12,    52,    62,    47,    71,     9,    52,    67,    45,    88,
-       8,    45,    63,    88,     6,     8,    14,    15,    18,    43,
-      45,    49,    52,    73,    74,    75,    76,    77,    79,    83,
-      84,    85,    88,    99,     6,     6,    88,    52,    88,     6,
-      52,     4,    21,    26,    27,    28,    37,    38,    39,    50,
-      51,    54,    85,    89,    90,    91,    92,    93,    95,    96,
-      97,    98,    99,   100,   101,     4,     4,     4,    88,     4,
-       6,    52,    13,    21,    48,    72,    52,    52,    89,    45,
-      87,    89,   102,    92,    97,    97,    36,    35,    29,    30,
-      31,    32,    33,    34,    38,    39,    94,    40,    41,    42,
-      89,    89,    86,    87,    52,    53,    86,    13,    44,    45,
-      89,    89,    52,    11,     5,    52,    99,    12,    22,    91,
-      92,    96,    96,    95,    97,    97,    97,     5,     5,     5,
-      13,     5,     5,    44,    89,     4,    99,    22,     6,    45,
-      89,    80,    78,    45,    89,     4,     5,    99,     6,     6,
-      99,     5,    72,    72,    16,    17,    81,    19,    82,     6,
-      72,    17
+       0,     3,    10,    46,    57,    58,    59,    60,    65,    67,
+       4,    20,    23,    24,    25,    53,    54,    69,    89,    52,
+       0,    59,     5,    52,    21,    61,    66,     4,    22,     6,
+       6,    45,    70,    71,    89,     7,    62,     7,    73,    89,
+       5,    12,    52,    63,    47,    72,     9,    52,    68,    45,
+      89,     8,    45,    64,    89,     6,     8,    14,    15,    18,
+      43,    45,    49,    52,    74,    75,    76,    77,    78,    80,
+      84,    85,    86,    89,   100,     6,     6,    89,    52,    89,
+       6,    52,     4,    21,    26,    27,    28,    37,    38,    39,
+      50,    51,    55,    86,    90,    91,    92,    93,    94,    96,
+      97,    98,    99,   100,   101,   102,     4,     4,     4,    89,
+       4,     6,    52,    13,    21,    48,    73,    52,    52,    90,
+      45,    88,    90,   103,    93,    98,    98,    36,    35,    29,
+      30,    31,    32,    33,    34,    38,    39,    95,    40,    41,
+      42,    90,    90,    87,    88,    52,    53,    54,    87,    13,
+      44,    45,    90,    90,    52,    11,     5,    52,   100,    12,
+      22,    92,    93,    97,    97,    96,    98,    98,    98,     5,
+       5,     5,    13,     5,     5,     5,    44,    90,     4,   100,
+      22,     6,    45,    90,    81,    79,    45,    90,     4,     5,
+     100,     6,     6,   100,     5,    73,    73,    16,    17,    82,
+      19,    83,     6,    73,    17
 };
 
 /* YYR1[RULE-NUM] -- Symbol kind of the left-hand side of rule RULE-NUM.  */
 static const yytype_int8 yyr1[] =
 {
-       0,    55,    56,    57,    57,    58,    58,    58,    60,    59,
-      61,    61,    62,    62,    63,    63,    65,    64,    67,    66,
-      68,    68,    69,    69,    70,    70,    70,    70,    71,    71,
-      72,    72,    73,    73,    73,    73,    73,    73,    73,    73,
-      74,    75,    75,    75,    75,    75,    75,    76,    76,    76,
-      78,    77,    80,    79,    81,    82,    81,    83,    84,    85,
-      85,    86,    86,    87,    87,    87,    87,    88,    88,    88,
-      88,    88,    88,    89,    90,    90,    91,    91,    92,    92,
-      93,    93,    94,    94,    94,    94,    94,    94,    95,    95,
-      95,    96,    96,    96,    97,    97,    97,    98,    98,    99,
-      99,    99,   100,   100,   100,   100,   100,   100,   100,   100,
-     100,   100,   101,   102,   102
+       0,    56,    57,    58,    58,    59,    59,    59,    61,    60,
+      62,    62,    63,    63,    64,    64,    66,    65,    68,    67,
+      69,    69,    70,    70,    71,    71,    71,    71,    72,    72,
+      73,    73,    74,    74,    74,    74,    74,    74,    74,    74,
+      75,    76,    76,    76,    76,    76,    76,    77,    77,    77,
+      79,    78,    81,    80,    82,    83,    82,    84,    85,    86,
+      86,    86,    87,    87,    88,    88,    88,    88,    89,    89,
+      89,    89,    89,    89,    89,    90,    91,    91,    92,    92,
+      93,    93,    94,    94,    95,    95,    95,    95,    95,    95,
+      96,    96,    96,    97,    97,    97,    98,    98,    98,    99,
+      99,   100,   100,   100,   101,   101,   101,   101,   101,   101,
+     101,   101,   101,   101,   102,   103,   103
 };
 
 /* YYR2[RULE-NUM] -- Number of symbols on the right-hand side of rule RULE-NUM.  */
@@ -1146,12 +1170,12 @@ static const yytype_int8 yyr2[] =
        3,     0,     1,     1,     1,     1,     1,     1,     1,     1,
        4,     6,     4,     2,     6,     5,     3,     5,     4,     3,
        0,     8,     0,     8,     1,     0,     5,     1,     2,     4,
-       4,     1,     0,     4,     2,     3,     1,     1,     1,     1,
-       1,     1,     3,     1,     3,     1,     3,     1,     2,     1,
-       3,     1,     1,     1,     1,     1,     1,     1,     3,     3,
-       1,     3,     3,     1,     2,     2,     1,     3,     1,     1,
-       4,     3,     1,     1,     1,     1,     1,     1,     1,     1,
-       1,     3,     3,     1,     0
+       4,     4,     1,     0,     4,     2,     3,     1,     1,     1,
+       1,     1,     1,     1,     3,     1,     3,     1,     3,     1,
+       2,     1,     3,     1,     1,     1,     1,     1,     1,     1,
+       3,     3,     1,     3,     3,     1,     2,     2,     1,     3,
+       1,     1,     4,     3,     1,     1,     1,     1,     1,     1,
+       1,     1,     1,     3,     3,     1,     0
 };
 
 
@@ -1885,8 +1909,11 @@ yyreduce:
   switch (yyn)
     {
   case 2: /* programa: declaracoes_globais  */
-#line 222 "parserTaPyoCa.y"
+#line 237 "parserTaPyoCa.y"
         {
+            if (num_mains == 0) {
+                erro_semantico(yylineno, "O programa nao possui a funcao 'main'.");
+            }
             if (obter_qtd_erros_semanticos() == 0) {
                 printf("Analise sintatica e semantica concluida com sucesso.\n");
             } else {
@@ -1894,52 +1921,52 @@ yyreduce:
                 YYABORT;
             }
         }
-#line 1898 "y.tab.c"
+#line 1925 "y.tab.c"
     break;
 
   case 3: /* declaracoes_globais: declaracoes_globais declaracao  */
-#line 233 "parserTaPyoCa.y"
+#line 251 "parserTaPyoCa.y"
                                      {}
-#line 1904 "y.tab.c"
+#line 1931 "y.tab.c"
     break;
 
   case 4: /* declaracoes_globais: declaracao  */
-#line 234 "parserTaPyoCa.y"
+#line 252 "parserTaPyoCa.y"
                                      {}
-#line 1910 "y.tab.c"
+#line 1937 "y.tab.c"
     break;
 
   case 5: /* declaracao: subrotina  */
-#line 238 "parserTaPyoCa.y"
+#line 256 "parserTaPyoCa.y"
                         {}
-#line 1916 "y.tab.c"
+#line 1943 "y.tab.c"
     break;
 
   case 6: /* declaracao: main_block  */
-#line 239 "parserTaPyoCa.y"
+#line 257 "parserTaPyoCa.y"
                         {}
-#line 1922 "y.tab.c"
+#line 1949 "y.tab.c"
     break;
 
   case 7: /* declaracao: declaracao_struct  */
-#line 240 "parserTaPyoCa.y"
+#line 258 "parserTaPyoCa.y"
                         {}
-#line 1928 "y.tab.c"
+#line 1955 "y.tab.c"
     break;
 
   case 8: /* $@1: %empty  */
-#line 247 "parserTaPyoCa.y"
+#line 265 "parserTaPyoCa.y"
         {
             pr("[struct] %s", (yyvsp[0].sval));
             struct_atual = inserir_struct((yyvsp[0].sval), yylineno);
             emit_c("struct %s {", (yyvsp[0].sval));
             depth++;
         }
-#line 1939 "y.tab.c"
+#line 1966 "y.tab.c"
     break;
 
   case 9: /* declaracao_struct: STRUCT ID $@1 NEWLINE corpo_struct ENDSTRUCT NEWLINE  */
-#line 254 "parserTaPyoCa.y"
+#line 272 "parserTaPyoCa.y"
         {
             if (struct_atual && struct_atual->num_campos == 0) {
                 erro_semantico(yylineno, "Struct '%s' deve possuir ao menos um campo.", (yyvsp[-5].sval));
@@ -1951,35 +1978,35 @@ yyreduce:
             struct_atual = NULL;
             free((yyvsp[-5].sval));
         }
-#line 1955 "y.tab.c"
+#line 1982 "y.tab.c"
     break;
 
   case 10: /* corpo_struct: INDENT campos DEDENT  */
-#line 268 "parserTaPyoCa.y"
+#line 286 "parserTaPyoCa.y"
                            {}
-#line 1961 "y.tab.c"
+#line 1988 "y.tab.c"
     break;
 
   case 11: /* corpo_struct: %empty  */
-#line 269 "parserTaPyoCa.y"
+#line 287 "parserTaPyoCa.y"
                            {}
-#line 1967 "y.tab.c"
+#line 1994 "y.tab.c"
     break;
 
   case 12: /* campos: campos campo NEWLINE  */
-#line 273 "parserTaPyoCa.y"
+#line 291 "parserTaPyoCa.y"
                            {}
-#line 1973 "y.tab.c"
+#line 2000 "y.tab.c"
     break;
 
   case 13: /* campos: %empty  */
-#line 274 "parserTaPyoCa.y"
+#line 292 "parserTaPyoCa.y"
                            {}
-#line 1979 "y.tab.c"
+#line 2006 "y.tab.c"
     break;
 
   case 14: /* campo: REF tipo ID  */
-#line 279 "parserTaPyoCa.y"
+#line 297 "parserTaPyoCa.y"
         {
             pr("[campo] ref %s %s", (yyvsp[-1].sval), (yyvsp[0].sval));
             Tipo t = parse_tipo_string((yyvsp[-1].sval));
@@ -1988,11 +2015,11 @@ yyreduce:
             emit_c("%s *%s;", t_c, (yyvsp[0].sval));
             free(t_c); free((yyvsp[-1].sval)); free((yyvsp[0].sval));
         }
-#line 1992 "y.tab.c"
+#line 2019 "y.tab.c"
     break;
 
   case 15: /* campo: tipo ID  */
-#line 288 "parserTaPyoCa.y"
+#line 306 "parserTaPyoCa.y"
         {
             pr("[campo] %s %s", (yyvsp[-1].sval), (yyvsp[0].sval));
             Tipo t = parse_tipo_string((yyvsp[-1].sval));
@@ -2001,12 +2028,16 @@ yyreduce:
             emit_c("%s %s;", t_c, (yyvsp[0].sval));
             free(t_c); free((yyvsp[-1].sval)); free((yyvsp[0].sval));
         }
-#line 2005 "y.tab.c"
+#line 2032 "y.tab.c"
     break;
 
   case 16: /* $@2: %empty  */
-#line 302 "parserTaPyoCa.y"
+#line 320 "parserTaPyoCa.y"
         {
+            num_mains++;
+            if (num_mains > 1) {
+                erro_semantico(yylineno, "Funcao 'main' declarada mais de uma vez: o programa deve ter apenas uma 'main'.");
+            }
             pr("[main]");
             emit_c("int main(void) %c", 123);
             depth++;
@@ -2014,11 +2045,11 @@ yyreduce:
             encontrou_return = 0;
             entrar_escopo();
         }
-#line 2018 "y.tab.c"
+#line 2049 "y.tab.c"
     break;
 
   case 17: /* main_block: MAIN LPAREN RPAREN $@2 NEWLINE corpo_bloco ENDMAIN NEWLINE  */
-#line 311 "parserTaPyoCa.y"
+#line 333 "parserTaPyoCa.y"
         {
             sair_escopo();
             emit_c("return 0;");
@@ -2027,11 +2058,11 @@ yyreduce:
             pr("[endmain]");
             printf("\n");
         }
-#line 2031 "y.tab.c"
+#line 2062 "y.tab.c"
     break;
 
   case 18: /* $@3: %empty  */
-#line 323 "parserTaPyoCa.y"
+#line 345 "parserTaPyoCa.y"
         {
             if ((yyvsp[-4].sval)[0]) pr("[sub] %s %s(%s)", (yyvsp[-4].sval), (yyvsp[-3].sval), (yyvsp[-1].plist)->texto);
             else       pr("[sub] %s(%s)", (yyvsp[-3].sval), (yyvsp[-1].plist)->texto);
@@ -2057,11 +2088,11 @@ yyreduce:
 
             free((yyvsp[-4].sval)); free((yyvsp[-3].sval)); free((yyvsp[-1].plist)->texto); free((yyvsp[-1].plist)->c_texto); free((yyvsp[-1].plist));
         }
-#line 2061 "y.tab.c"
+#line 2092 "y.tab.c"
     break;
 
   case 19: /* subrotina: SUB tipo_opt ID LPAREN parametros_opt RPAREN $@3 NEWLINE corpo_bloco ENDSUB NEWLINE  */
-#line 349 "parserTaPyoCa.y"
+#line 371 "parserTaPyoCa.y"
         {
             if (retorno_esperado.base != TIPO_VOID && !encontrou_return) {
                 erro_semantico(yylineno, "Subrotina com retorno '%s' deve possuir comando 'return'.",
@@ -2073,29 +2104,29 @@ yyreduce:
             pr("[endsub]");
             printf("\n");
         }
-#line 2077 "y.tab.c"
+#line 2108 "y.tab.c"
     break;
 
   case 20: /* tipo_opt: tipo  */
-#line 363 "parserTaPyoCa.y"
+#line 385 "parserTaPyoCa.y"
                    { (yyval.sval) = (yyvsp[0].sval); }
-#line 2083 "y.tab.c"
+#line 2114 "y.tab.c"
     break;
 
   case 21: /* tipo_opt: %empty  */
-#line 364 "parserTaPyoCa.y"
+#line 386 "parserTaPyoCa.y"
                    { (yyval.sval) = strdup(""); }
-#line 2089 "y.tab.c"
+#line 2120 "y.tab.c"
     break;
 
   case 22: /* parametros_opt: lista_parametros  */
-#line 368 "parserTaPyoCa.y"
+#line 390 "parserTaPyoCa.y"
                        { (yyval.plist) = (yyvsp[0].plist); }
-#line 2095 "y.tab.c"
+#line 2126 "y.tab.c"
     break;
 
   case 23: /* parametros_opt: %empty  */
-#line 370 "parserTaPyoCa.y"
+#line 392 "parserTaPyoCa.y"
         {
             ListaParams *lp = calloc(1, sizeof(ListaParams));
             lp->count = 0;
@@ -2103,11 +2134,11 @@ yyreduce:
             lp->c_texto = strdup("");
             (yyval.plist) = lp;
         }
-#line 2107 "y.tab.c"
+#line 2138 "y.tab.c"
     break;
 
   case 24: /* lista_parametros: lista_parametros COMMA REF tipo ID  */
-#line 381 "parserTaPyoCa.y"
+#line 403 "parserTaPyoCa.y"
         {
             (yyval.plist) = (yyvsp[-4].plist);
             Tipo t = parse_tipo_string((yyvsp[-1].sval));
@@ -2132,11 +2163,11 @@ yyreduce:
             }
             free((yyvsp[-1].sval)); free(t_c);
         }
-#line 2136 "y.tab.c"
+#line 2167 "y.tab.c"
     break;
 
   case 25: /* lista_parametros: REF tipo ID  */
-#line 406 "parserTaPyoCa.y"
+#line 428 "parserTaPyoCa.y"
         {
             ListaParams *lp = calloc(1, sizeof(ListaParams));
             Tipo t = parse_tipo_string((yyvsp[-1].sval));
@@ -2153,11 +2184,11 @@ yyreduce:
             free((yyvsp[-1].sval)); free(t_c);
             (yyval.plist) = lp;
         }
-#line 2157 "y.tab.c"
+#line 2188 "y.tab.c"
     break;
 
   case 26: /* lista_parametros: lista_parametros COMMA tipo ID  */
-#line 423 "parserTaPyoCa.y"
+#line 445 "parserTaPyoCa.y"
         {
             (yyval.plist) = (yyvsp[-3].plist);
             Tipo t = parse_tipo_string((yyvsp[-1].sval));
@@ -2182,11 +2213,11 @@ yyreduce:
             }
             free((yyvsp[-1].sval)); free(t_c);
         }
-#line 2186 "y.tab.c"
+#line 2217 "y.tab.c"
     break;
 
   case 27: /* lista_parametros: tipo ID  */
-#line 448 "parserTaPyoCa.y"
+#line 470 "parserTaPyoCa.y"
         {
             ListaParams *lp = calloc(1, sizeof(ListaParams));
             Tipo t = parse_tipo_string((yyvsp[-1].sval));
@@ -2203,83 +2234,88 @@ yyreduce:
             free((yyvsp[-1].sval)); free(t_c);
             (yyval.plist) = lp;
         }
-#line 2207 "y.tab.c"
+#line 2238 "y.tab.c"
     break;
 
   case 28: /* comandos: comandos comando NEWLINE  */
-#line 469 "parserTaPyoCa.y"
+#line 491 "parserTaPyoCa.y"
                                {}
-#line 2213 "y.tab.c"
+#line 2244 "y.tab.c"
     break;
 
   case 29: /* comandos: %empty  */
-#line 470 "parserTaPyoCa.y"
+#line 492 "parserTaPyoCa.y"
                                {}
-#line 2219 "y.tab.c"
+#line 2250 "y.tab.c"
     break;
 
   case 30: /* corpo_bloco: INDENT comandos DEDENT  */
-#line 474 "parserTaPyoCa.y"
+#line 496 "parserTaPyoCa.y"
                              {}
-#line 2225 "y.tab.c"
+#line 2256 "y.tab.c"
     break;
 
   case 31: /* corpo_bloco: %empty  */
-#line 475 "parserTaPyoCa.y"
+#line 497 "parserTaPyoCa.y"
                              {}
-#line 2231 "y.tab.c"
+#line 2262 "y.tab.c"
     break;
 
   case 32: /* comando: declaracaovar  */
-#line 479 "parserTaPyoCa.y"
+#line 501 "parserTaPyoCa.y"
                     {}
-#line 2237 "y.tab.c"
+#line 2268 "y.tab.c"
     break;
 
   case 33: /* comando: atribuicao  */
-#line 480 "parserTaPyoCa.y"
+#line 502 "parserTaPyoCa.y"
                     {}
-#line 2243 "y.tab.c"
+#line 2274 "y.tab.c"
     break;
 
   case 34: /* comando: comandoif  */
-#line 481 "parserTaPyoCa.y"
+#line 503 "parserTaPyoCa.y"
                     {}
-#line 2249 "y.tab.c"
+#line 2280 "y.tab.c"
     break;
 
   case 35: /* comando: comandowhile  */
-#line 482 "parserTaPyoCa.y"
+#line 504 "parserTaPyoCa.y"
                     {}
-#line 2255 "y.tab.c"
+#line 2286 "y.tab.c"
     break;
 
   case 36: /* comando: comandobreak  */
-#line 483 "parserTaPyoCa.y"
+#line 505 "parserTaPyoCa.y"
                     {}
-#line 2261 "y.tab.c"
+#line 2292 "y.tab.c"
     break;
 
   case 37: /* comando: chamadafuncao  */
-#line 484 "parserTaPyoCa.y"
-                    { pr("[chamada] %s", (yyvsp[0].expr).texto); emit_c("%s;", (yyvsp[0].expr).texto); free((yyvsp[0].expr).texto); }
-#line 2267 "y.tab.c"
+#line 506 "parserTaPyoCa.y"
+                    {
+            if (swap_c_txt && strcmp((yyvsp[0].expr).texto, swap_c_txt) == 0) pr("[swap] %s", swap_src_txt);
+            else                                                 pr("[chamada] %s", (yyvsp[0].expr).texto);
+            emit_c("%s;", (yyvsp[0].expr).texto);
+            free((yyvsp[0].expr).texto);
+        }
+#line 2303 "y.tab.c"
     break;
 
   case 38: /* comando: retorno  */
-#line 485 "parserTaPyoCa.y"
+#line 512 "parserTaPyoCa.y"
                     {}
-#line 2273 "y.tab.c"
+#line 2309 "y.tab.c"
     break;
 
   case 39: /* comando: comandoprint  */
-#line 486 "parserTaPyoCa.y"
+#line 513 "parserTaPyoCa.y"
                     {}
-#line 2279 "y.tab.c"
+#line 2315 "y.tab.c"
     break;
 
   case 40: /* comandoprint: PRINT LPAREN argumentos_opt RPAREN  */
-#line 491 "parserTaPyoCa.y"
+#line 518 "parserTaPyoCa.y"
         {
             pr("[print] print %s", (yyvsp[-1].alist)->texto);
             if ((yyvsp[-1].alist)->count == 0) {
@@ -2346,11 +2382,11 @@ yyreduce:
             }
             free_lista_args((yyvsp[-1].alist));
         }
-#line 2350 "y.tab.c"
+#line 2386 "y.tab.c"
     break;
 
   case 41: /* declaracaovar: tipo ID ASSIGN READ LPAREN RPAREN  */
-#line 561 "parserTaPyoCa.y"
+#line 588 "parserTaPyoCa.y"
         {
             pr("[decl] %s %s <- read()", (yyvsp[-5].sval), (yyvsp[-4].sval));
             Tipo t_var = parse_tipo_string((yyvsp[-5].sval));
@@ -2393,11 +2429,11 @@ yyreduce:
             }
             free((yyvsp[-5].sval)); free((yyvsp[-4].sval));
         }
-#line 2397 "y.tab.c"
+#line 2433 "y.tab.c"
     break;
 
   case 42: /* declaracaovar: tipo ID ASSIGN expressao  */
-#line 604 "parserTaPyoCa.y"
+#line 631 "parserTaPyoCa.y"
         {
             pr("[decl] %s %s <- %s", (yyvsp[-3].sval), (yyvsp[-2].sval), (yyvsp[0].expr).texto);
             Tipo t_var = parse_tipo_string((yyvsp[-3].sval));
@@ -2438,11 +2474,11 @@ yyreduce:
             }
             free((yyvsp[-3].sval)); free((yyvsp[-2].sval)); free((yyvsp[0].expr).texto);
         }
-#line 2442 "y.tab.c"
+#line 2478 "y.tab.c"
     break;
 
   case 43: /* declaracaovar: tipo ID  */
-#line 645 "parserTaPyoCa.y"
+#line 672 "parserTaPyoCa.y"
         {
             pr("[decl] %s %s", (yyvsp[-1].sval), (yyvsp[0].sval));
             Tipo t_var = parse_tipo_string((yyvsp[-1].sval));
@@ -2458,11 +2494,11 @@ yyreduce:
             }
             free((yyvsp[-1].sval)); free((yyvsp[0].sval));
         }
-#line 2462 "y.tab.c"
+#line 2498 "y.tab.c"
     break;
 
   case 44: /* declaracaovar: REF tipo ID ASSIGN REF l_value  */
-#line 661 "parserTaPyoCa.y"
+#line 688 "parserTaPyoCa.y"
         {
             pr("[decl] ref %s %s <- ref %s", (yyvsp[-4].sval), (yyvsp[-3].sval), (yyvsp[0].expr).texto);
             Tipo t_var = parse_tipo_string((yyvsp[-4].sval));
@@ -2479,11 +2515,11 @@ yyreduce:
             }
             free((yyvsp[-4].sval)); free((yyvsp[-3].sval)); free((yyvsp[0].expr).texto);
         }
-#line 2483 "y.tab.c"
+#line 2519 "y.tab.c"
     break;
 
   case 45: /* declaracaovar: REF tipo ID ASSIGN expressao  */
-#line 678 "parserTaPyoCa.y"
+#line 705 "parserTaPyoCa.y"
         {
             pr("[decl] ref %s %s <- %s", (yyvsp[-3].sval), (yyvsp[-2].sval), (yyvsp[0].expr).texto);
             Tipo t_var = parse_tipo_string((yyvsp[-3].sval));
@@ -2503,11 +2539,11 @@ yyreduce:
             }
             free((yyvsp[-3].sval)); free((yyvsp[-2].sval)); free((yyvsp[0].expr).texto);
         }
-#line 2507 "y.tab.c"
+#line 2543 "y.tab.c"
     break;
 
   case 46: /* declaracaovar: REF tipo ID  */
-#line 698 "parserTaPyoCa.y"
+#line 725 "parserTaPyoCa.y"
         {
             pr("[decl] ref %s %s", (yyvsp[-1].sval), (yyvsp[0].sval));
             Tipo t_var = parse_tipo_string((yyvsp[-1].sval));
@@ -2518,11 +2554,11 @@ yyreduce:
             }
             free((yyvsp[-1].sval)); free((yyvsp[0].sval));
         }
-#line 2522 "y.tab.c"
+#line 2558 "y.tab.c"
     break;
 
   case 47: /* atribuicao: l_value ASSIGN READ LPAREN RPAREN  */
-#line 712 "parserTaPyoCa.y"
+#line 739 "parserTaPyoCa.y"
         {
             pr("[atrib] %s <- read()", (yyvsp[-4].expr).texto);
             if ((yyvsp[-4].expr).tipo.base != TIPO_ERRO) {
@@ -2560,11 +2596,11 @@ yyreduce:
             }
             free((yyvsp[-4].expr).texto);
         }
-#line 2564 "y.tab.c"
+#line 2600 "y.tab.c"
     break;
 
   case 48: /* atribuicao: l_value ASSIGN REF l_value  */
-#line 750 "parserTaPyoCa.y"
+#line 777 "parserTaPyoCa.y"
         {
             pr("[atrib] %s <- ref %s", (yyvsp[-3].expr).texto, (yyvsp[0].expr).texto);
             if ((yyvsp[-3].expr).tipo.base != TIPO_ERRO && (yyvsp[0].expr).tipo.base != TIPO_ERRO) {
@@ -2582,11 +2618,11 @@ yyreduce:
             }
             free((yyvsp[-3].expr).texto); free((yyvsp[0].expr).texto);
         }
-#line 2586 "y.tab.c"
+#line 2622 "y.tab.c"
     break;
 
   case 49: /* atribuicao: l_value ASSIGN expressao  */
-#line 768 "parserTaPyoCa.y"
+#line 795 "parserTaPyoCa.y"
         {
             pr("[atrib] %s <- %s", (yyvsp[-2].expr).texto, (yyvsp[0].expr).texto);
             if ((yyvsp[-2].expr).tipo.base != TIPO_ERRO && (yyvsp[0].expr).tipo.base != TIPO_ERRO) {
@@ -2610,11 +2646,11 @@ yyreduce:
             }
             free((yyvsp[-2].expr).texto); free((yyvsp[0].expr).texto);
         }
-#line 2614 "y.tab.c"
+#line 2650 "y.tab.c"
     break;
 
   case 50: /* $@4: %empty  */
-#line 795 "parserTaPyoCa.y"
+#line 822 "parserTaPyoCa.y"
         {
             char *label_inicio = new_label();
             char *label_fim = new_label();
@@ -2648,11 +2684,11 @@ yyreduce:
 
             free((yyvsp[-1].expr).texto);
         }
-#line 2652 "y.tab.c"
+#line 2688 "y.tab.c"
     break;
 
   case 51: /* comandowhile: WHILE LPAREN expressao RPAREN $@4 NEWLINE corpo_bloco ENDWHILE  */
-#line 829 "parserTaPyoCa.y"
+#line 856 "parserTaPyoCa.y"
         {
             sair_escopo();
 
@@ -2673,11 +2709,11 @@ yyreduce:
 
             pr("[endwhile]");
         }
-#line 2677 "y.tab.c"
+#line 2713 "y.tab.c"
     break;
 
   case 52: /* $@5: %empty  */
-#line 853 "parserTaPyoCa.y"
+#line 880 "parserTaPyoCa.y"
         {
             char *label_else = new_label();
             char *label_fim  = new_label();
@@ -2706,11 +2742,11 @@ yyreduce:
 
             free((yyvsp[-1].expr).texto);
         }
-#line 2710 "y.tab.c"
+#line 2746 "y.tab.c"
     break;
 
   case 54: /* cauda_if: ENDIF  */
-#line 886 "parserTaPyoCa.y"
+#line 913 "parserTaPyoCa.y"
         {
             sair_escopo();
             depth--;
@@ -2724,11 +2760,11 @@ yyreduce:
             pop_if();
             pr("[endif]");
         }
-#line 2728 "y.tab.c"
+#line 2764 "y.tab.c"
     break;
 
   case 55: /* $@6: %empty  */
-#line 900 "parserTaPyoCa.y"
+#line 927 "parserTaPyoCa.y"
         {
             sair_escopo();
             depth--;
@@ -2745,11 +2781,11 @@ yyreduce:
             depth++;
             entrar_escopo();
         }
-#line 2749 "y.tab.c"
+#line 2785 "y.tab.c"
     break;
 
   case 56: /* cauda_if: ELSE $@6 NEWLINE corpo_bloco ENDIF  */
-#line 917 "parserTaPyoCa.y"
+#line 944 "parserTaPyoCa.y"
         {
             sair_escopo();
             depth--;
@@ -2761,11 +2797,11 @@ yyreduce:
             pop_if();
             pr("[endif]");
         }
-#line 2765 "y.tab.c"
+#line 2801 "y.tab.c"
     break;
 
   case 57: /* comandobreak: BREAK  */
-#line 932 "parserTaPyoCa.y"
+#line 959 "parserTaPyoCa.y"
         {
             pr("[break]");
 
@@ -2776,11 +2812,11 @@ yyreduce:
                 emit_c("goto %s;", loop_stack[loop_top].fim);
             }
         }
-#line 2780 "y.tab.c"
+#line 2816 "y.tab.c"
     break;
 
   case 58: /* retorno: RETURN expressao  */
-#line 946 "parserTaPyoCa.y"
+#line 973 "parserTaPyoCa.y"
         {
             pr("[return] %s", (yyvsp[0].expr).texto);
             encontrou_return = 1;
@@ -2794,11 +2830,24 @@ yyreduce:
             }
             free((yyvsp[0].expr).texto);
         }
-#line 2798 "y.tab.c"
+#line 2834 "y.tab.c"
     break;
 
-  case 59: /* chamadafuncao: ID LPAREN STRUCT_ID RPAREN  */
-#line 963 "parserTaPyoCa.y"
+  case 59: /* chamadafuncao: ID LPAREN TIPO_INEXISTENTE RPAREN  */
+#line 990 "parserTaPyoCa.y"
+        {
+            erro_semantico(yylineno, "Struct '%s' nao foi declarada.", (yyvsp[-1].sval));
+            (yyval.expr).tipo = criar_tipo(TIPO_ERRO, 0);
+            (yyval.expr).texto = strdup("NULL");
+            (yyval.expr).is_ref = 0;
+            free((yyvsp[-3].sval));
+            free((yyvsp[-1].sval));
+        }
+#line 2847 "y.tab.c"
+    break;
+
+  case 60: /* chamadafuncao: ID LPAREN STRUCT_ID RPAREN  */
+#line 999 "parserTaPyoCa.y"
         {
             if (strcmp((yyvsp[-3].sval), "create") != 0) {
                 erro_semantico(yylineno, "Subrotina '%s' nao pode receber o tipo '%s' como argumento.", (yyvsp[-3].sval), (yyvsp[-1].sval));
@@ -2813,11 +2862,11 @@ yyreduce:
             free((yyvsp[-3].sval));
             free((yyvsp[-1].sval));
         }
-#line 2817 "y.tab.c"
+#line 2866 "y.tab.c"
     break;
 
-  case 60: /* chamadafuncao: ID LPAREN argumentos_opt RPAREN  */
-#line 978 "parserTaPyoCa.y"
+  case 61: /* chamadafuncao: ID LPAREN argumentos_opt RPAREN  */
+#line 1014 "parserTaPyoCa.y"
         {
             /* 1. Built-in: comprimento(array) -> int */
             if (strcmp((yyvsp[-3].sval), "comprimento") == 0) {
@@ -2851,12 +2900,32 @@ yyreduce:
                 (yyval.expr).is_ref = 0;
                 if ((yyvsp[-1].alist)->count != 2) {
                     erro_semantico(yylineno, "'swap' espera 2 argumentos, recebeu %d.", (yyvsp[-1].alist)->count);
+                } else if ((yyvsp[-1].alist)->is_ref[0] || (yyvsp[-1].alist)->is_ref[1]) {
+                    erro_semantico(yylineno, "'swap' nao aceita argumentos passados por referencia ('ref').");
                 } else if (!tipos_identicos((yyvsp[-1].alist)->tipos[0], (yyvsp[-1].alist)->tipos[1])) {
                     erro_semantico(yylineno, "'swap' requer argumentos exatamente do mesmo tipo, recebeu '%s' e '%s'.",
                                    tipo_para_string((yyvsp[-1].alist)->tipos[0]), tipo_para_string((yyvsp[-1].alist)->tipos[1]));
                 }
                 (yyval.expr).tipo = criar_tipo(TIPO_VOID, 0);
-                (yyval.expr).texto = fmt("%s(%s)", (yyvsp[-3].sval), (yyvsp[-1].alist)->c_texto);
+                if ((yyvsp[-1].alist)->count == 2) {
+                    const char *a = (yyvsp[-1].alist)->c_itens[0], *b = (yyvsp[-1].alist)->c_itens[1];
+                    if ((yyvsp[-1].alist)->tipos[0].dimensao > 0 && ident_simples(a) && ident_simples(b)) {
+                        /* arrays: troca os ponteiros e os comprimentos */
+                        (yyval.expr).texto = fmt("do { __typeof__(%s) _tpc_t = (%s); (%s) = (%s); (%s) = _tpc_t; "
+                                       "int _tpc_n = _len_%s; _len_%s = _len_%s; _len_%s = _tpc_n; } while(0)",
+                                       a, a, a, b, b, a, a, b, b);
+                    } else {
+                        /* troca autocontida: nao depende de nada definido no cabecalho do C gerado */
+                        (yyval.expr).texto = fmt("do { __typeof__(%s) _tpc_t = (%s); (%s) = (%s); (%s) = _tpc_t; } while(0)",
+                                       a, a, a, b, b);
+                    }
+                    free(swap_c_txt); free(swap_src_txt);
+                    swap_c_txt   = strdup((yyval.expr).texto);
+                    swap_src_txt = fmt("swap (%s, %s)", a, b);
+                }
+                else {
+                    (yyval.expr).texto = strdup("");
+                }
             }
             /* 3. Built-in: append(ref array, elemento) -> void */
             else if (strcmp((yyvsp[-3].sval), "append") == 0) {
@@ -2950,17 +3019,17 @@ yyreduce:
             free((yyvsp[-3].sval));
             free_lista_args((yyvsp[-1].alist));
         }
-#line 2954 "y.tab.c"
+#line 3023 "y.tab.c"
     break;
 
-  case 61: /* argumentos_opt: lista_argumentos  */
-#line 1113 "parserTaPyoCa.y"
+  case 62: /* argumentos_opt: lista_argumentos  */
+#line 1169 "parserTaPyoCa.y"
                        { (yyval.alist) = (yyvsp[0].alist); }
-#line 2960 "y.tab.c"
+#line 3029 "y.tab.c"
     break;
 
-  case 62: /* argumentos_opt: %empty  */
-#line 1115 "parserTaPyoCa.y"
+  case 63: /* argumentos_opt: %empty  */
+#line 1171 "parserTaPyoCa.y"
         {
             ListaArgs *la = calloc(1, sizeof(ListaArgs));
             la->count = 0;
@@ -2968,11 +3037,11 @@ yyreduce:
             la->c_texto = strdup("");
             (yyval.alist) = la;
         }
-#line 2972 "y.tab.c"
+#line 3041 "y.tab.c"
     break;
 
-  case 63: /* lista_argumentos: lista_argumentos COMMA REF l_value  */
-#line 1126 "parserTaPyoCa.y"
+  case 64: /* lista_argumentos: lista_argumentos COMMA REF l_value  */
+#line 1182 "parserTaPyoCa.y"
         {
             if ((yyvsp[-3].alist)->count < 32) {
                 int idx = (yyvsp[-3].alist)->count++;
@@ -2993,11 +3062,11 @@ yyreduce:
             free((yyvsp[0].expr).texto);
             (yyval.alist) = (yyvsp[-3].alist);
         }
-#line 2997 "y.tab.c"
+#line 3066 "y.tab.c"
     break;
 
-  case 64: /* lista_argumentos: REF l_value  */
-#line 1147 "parserTaPyoCa.y"
+  case 65: /* lista_argumentos: REF l_value  */
+#line 1203 "parserTaPyoCa.y"
         {
             ListaArgs *la = calloc(1, sizeof(ListaArgs));
             la->tipos[0] = (yyvsp[0].expr).tipo;
@@ -3012,11 +3081,11 @@ yyreduce:
             free((yyvsp[0].expr).texto);
             (yyval.alist) = la;
         }
-#line 3016 "y.tab.c"
+#line 3085 "y.tab.c"
     break;
 
-  case 65: /* lista_argumentos: lista_argumentos COMMA expressao  */
-#line 1162 "parserTaPyoCa.y"
+  case 66: /* lista_argumentos: lista_argumentos COMMA expressao  */
+#line 1218 "parserTaPyoCa.y"
         {
             if ((yyvsp[-2].alist)->count < 32) {
                 int idx = (yyvsp[-2].alist)->count++;
@@ -3037,11 +3106,11 @@ yyreduce:
             free((yyvsp[0].expr).texto);
             (yyval.alist) = (yyvsp[-2].alist);
         }
-#line 3041 "y.tab.c"
+#line 3110 "y.tab.c"
     break;
 
-  case 66: /* lista_argumentos: expressao  */
-#line 1183 "parserTaPyoCa.y"
+  case 67: /* lista_argumentos: expressao  */
+#line 1239 "parserTaPyoCa.y"
         {
             ListaArgs *la = calloc(1, sizeof(ListaArgs));
             la->tipos[0] = (yyvsp[0].expr).tipo;
@@ -3056,104 +3125,113 @@ yyreduce:
             free((yyvsp[0].expr).texto);
             (yyval.alist) = la;
         }
-#line 3060 "y.tab.c"
+#line 3129 "y.tab.c"
     break;
 
-  case 67: /* tipo: INT  */
-#line 1202 "parserTaPyoCa.y"
+  case 68: /* tipo: INT  */
+#line 1258 "parserTaPyoCa.y"
                                { (yyval.sval) = strdup("int"); }
-#line 3066 "y.tab.c"
+#line 3135 "y.tab.c"
     break;
 
-  case 68: /* tipo: REAL  */
-#line 1203 "parserTaPyoCa.y"
+  case 69: /* tipo: REAL  */
+#line 1259 "parserTaPyoCa.y"
                                { (yyval.sval) = strdup("real"); }
-#line 3072 "y.tab.c"
+#line 3141 "y.tab.c"
     break;
 
-  case 69: /* tipo: STRING  */
-#line 1204 "parserTaPyoCa.y"
+  case 70: /* tipo: STRING  */
+#line 1260 "parserTaPyoCa.y"
                                { (yyval.sval) = strdup("string"); }
-#line 3078 "y.tab.c"
+#line 3147 "y.tab.c"
     break;
 
-  case 70: /* tipo: BOOL  */
-#line 1205 "parserTaPyoCa.y"
+  case 71: /* tipo: BOOL  */
+#line 1261 "parserTaPyoCa.y"
                                { (yyval.sval) = strdup("bool"); }
-#line 3084 "y.tab.c"
+#line 3153 "y.tab.c"
     break;
 
-  case 71: /* tipo: STRUCT_ID  */
-#line 1206 "parserTaPyoCa.y"
+  case 72: /* tipo: STRUCT_ID  */
+#line 1262 "parserTaPyoCa.y"
                                { (yyval.sval) = (yyvsp[0].sval); }
-#line 3090 "y.tab.c"
+#line 3159 "y.tab.c"
     break;
 
-  case 72: /* tipo: tipo LBRACKET RBRACKET  */
-#line 1207 "parserTaPyoCa.y"
+  case 73: /* tipo: TIPO_INEXISTENTE  */
+#line 1264 "parserTaPyoCa.y"
+        {
+            erro_semantico(yylineno, "Struct '%s' nao foi declarada.", (yyvsp[0].sval));
+            (yyval.sval) = (yyvsp[0].sval);   /* parse_tipo_string() converte em TIPO_ERRO, sem erros em cascata */
+        }
+#line 3168 "y.tab.c"
+    break;
+
+  case 74: /* tipo: tipo LBRACKET RBRACKET  */
+#line 1268 "parserTaPyoCa.y"
                                { (yyval.sval) = fmt("%s[]", (yyvsp[-2].sval)); free((yyvsp[-2].sval)); }
-#line 3096 "y.tab.c"
+#line 3174 "y.tab.c"
     break;
 
-  case 73: /* expressao: explogica  */
-#line 1213 "parserTaPyoCa.y"
+  case 75: /* expressao: explogica  */
+#line 1274 "parserTaPyoCa.y"
                 { (yyval.expr) = (yyvsp[0].expr); }
-#line 3102 "y.tab.c"
+#line 3180 "y.tab.c"
     break;
 
-  case 74: /* explogica: explogica OR exp_and  */
-#line 1218 "parserTaPyoCa.y"
+  case 76: /* explogica: explogica OR exp_and  */
+#line 1279 "parserTaPyoCa.y"
         {
             (yyval.expr).texto = fmt("%s || %s", (yyvsp[-2].expr).texto, (yyvsp[0].expr).texto);
             (yyval.expr).tipo = verificar_binario_logico((yyvsp[-2].expr).tipo, (yyvsp[0].expr).tipo, "||", yylineno);
             (yyval.expr).is_ref = 0;
             free((yyvsp[-2].expr).texto); free((yyvsp[0].expr).texto);
         }
-#line 3113 "y.tab.c"
+#line 3191 "y.tab.c"
     break;
 
-  case 75: /* explogica: exp_and  */
-#line 1224 "parserTaPyoCa.y"
+  case 77: /* explogica: exp_and  */
+#line 1285 "parserTaPyoCa.y"
               { (yyval.expr) = (yyvsp[0].expr); }
-#line 3119 "y.tab.c"
+#line 3197 "y.tab.c"
     break;
 
-  case 76: /* exp_and: exp_and AND exp_not  */
-#line 1229 "parserTaPyoCa.y"
+  case 78: /* exp_and: exp_and AND exp_not  */
+#line 1290 "parserTaPyoCa.y"
         {
             (yyval.expr).texto = fmt("%s && %s", (yyvsp[-2].expr).texto, (yyvsp[0].expr).texto);
             (yyval.expr).tipo = verificar_binario_logico((yyvsp[-2].expr).tipo, (yyvsp[0].expr).tipo, "&&", yylineno);
             (yyval.expr).is_ref = 0;
             free((yyvsp[-2].expr).texto); free((yyvsp[0].expr).texto);
         }
-#line 3130 "y.tab.c"
+#line 3208 "y.tab.c"
     break;
 
-  case 77: /* exp_and: exp_not  */
-#line 1235 "parserTaPyoCa.y"
+  case 79: /* exp_and: exp_not  */
+#line 1296 "parserTaPyoCa.y"
               { (yyval.expr) = (yyvsp[0].expr); }
-#line 3136 "y.tab.c"
+#line 3214 "y.tab.c"
     break;
 
-  case 78: /* exp_not: NOT exp_not  */
-#line 1240 "parserTaPyoCa.y"
+  case 80: /* exp_not: NOT exp_not  */
+#line 1301 "parserTaPyoCa.y"
         {
             (yyval.expr).texto = fmt("!(%s)", (yyvsp[0].expr).texto);
             (yyval.expr).tipo = verificar_unario_logico((yyvsp[0].expr).tipo, "!", yylineno);
             (yyval.expr).is_ref = 0;
             free((yyvsp[0].expr).texto);
         }
-#line 3147 "y.tab.c"
+#line 3225 "y.tab.c"
     break;
 
-  case 79: /* exp_not: exprelacional  */
-#line 1246 "parserTaPyoCa.y"
+  case 81: /* exp_not: exprelacional  */
+#line 1307 "parserTaPyoCa.y"
                     { (yyval.expr) = (yyvsp[0].expr); }
-#line 3153 "y.tab.c"
+#line 3231 "y.tab.c"
     break;
 
-  case 80: /* exprelacional: exparitmetica op_relacional exparitmetica  */
-#line 1251 "parserTaPyoCa.y"
+  case 82: /* exprelacional: exparitmetica op_relacional exparitmetica  */
+#line 1312 "parserTaPyoCa.y"
         {
             (yyval.expr).texto = fmt("%s %s %s", (yyvsp[-2].expr).texto, (yyvsp[-1].sval), (yyvsp[0].expr).texto);
             (yyval.expr).is_ref = 0;
@@ -3167,137 +3245,137 @@ yyreduce:
             }
             free((yyvsp[-2].expr).texto); free((yyvsp[-1].sval)); free((yyvsp[0].expr).texto);
         }
-#line 3171 "y.tab.c"
+#line 3249 "y.tab.c"
     break;
 
-  case 81: /* exprelacional: exparitmetica  */
-#line 1264 "parserTaPyoCa.y"
+  case 83: /* exprelacional: exparitmetica  */
+#line 1325 "parserTaPyoCa.y"
                     { (yyval.expr) = (yyvsp[0].expr); }
-#line 3177 "y.tab.c"
+#line 3255 "y.tab.c"
     break;
 
-  case 82: /* op_relacional: LT  */
-#line 1268 "parserTaPyoCa.y"
+  case 84: /* op_relacional: LT  */
+#line 1329 "parserTaPyoCa.y"
            { (yyval.sval) = strdup("<");  }
-#line 3183 "y.tab.c"
+#line 3261 "y.tab.c"
     break;
 
-  case 83: /* op_relacional: LEQ  */
-#line 1269 "parserTaPyoCa.y"
+  case 85: /* op_relacional: LEQ  */
+#line 1330 "parserTaPyoCa.y"
            { (yyval.sval) = strdup("<="); }
-#line 3189 "y.tab.c"
+#line 3267 "y.tab.c"
     break;
 
-  case 84: /* op_relacional: GT  */
-#line 1270 "parserTaPyoCa.y"
+  case 86: /* op_relacional: GT  */
+#line 1331 "parserTaPyoCa.y"
            { (yyval.sval) = strdup(">");  }
-#line 3195 "y.tab.c"
+#line 3273 "y.tab.c"
     break;
 
-  case 85: /* op_relacional: GEQ  */
-#line 1271 "parserTaPyoCa.y"
+  case 87: /* op_relacional: GEQ  */
+#line 1332 "parserTaPyoCa.y"
            { (yyval.sval) = strdup(">="); }
-#line 3201 "y.tab.c"
+#line 3279 "y.tab.c"
     break;
 
-  case 86: /* op_relacional: EQ  */
-#line 1272 "parserTaPyoCa.y"
+  case 88: /* op_relacional: EQ  */
+#line 1333 "parserTaPyoCa.y"
            { (yyval.sval) = strdup("=="); }
-#line 3207 "y.tab.c"
+#line 3285 "y.tab.c"
     break;
 
-  case 87: /* op_relacional: NEQ  */
-#line 1273 "parserTaPyoCa.y"
+  case 89: /* op_relacional: NEQ  */
+#line 1334 "parserTaPyoCa.y"
            { (yyval.sval) = strdup("!="); }
-#line 3213 "y.tab.c"
+#line 3291 "y.tab.c"
     break;
 
-  case 88: /* exparitmetica: exparitmetica PLUS termo  */
-#line 1278 "parserTaPyoCa.y"
+  case 90: /* exparitmetica: exparitmetica PLUS termo  */
+#line 1339 "parserTaPyoCa.y"
         {
             (yyval.expr).texto = fmt("%s + %s", (yyvsp[-2].expr).texto, (yyvsp[0].expr).texto);
             (yyval.expr).tipo = verificar_binario_aritmetico((yyvsp[-2].expr).tipo, (yyvsp[0].expr).tipo, "+", yylineno);
             (yyval.expr).is_ref = 0;
             free((yyvsp[-2].expr).texto); free((yyvsp[0].expr).texto);
         }
-#line 3224 "y.tab.c"
+#line 3302 "y.tab.c"
     break;
 
-  case 89: /* exparitmetica: exparitmetica MINUS termo  */
-#line 1285 "parserTaPyoCa.y"
+  case 91: /* exparitmetica: exparitmetica MINUS termo  */
+#line 1346 "parserTaPyoCa.y"
         {
             (yyval.expr).texto = fmt("%s - %s", (yyvsp[-2].expr).texto, (yyvsp[0].expr).texto);
             (yyval.expr).tipo = verificar_binario_aritmetico((yyvsp[-2].expr).tipo, (yyvsp[0].expr).tipo, "-", yylineno);
             (yyval.expr).is_ref = 0;
             free((yyvsp[-2].expr).texto); free((yyvsp[0].expr).texto);
         }
-#line 3235 "y.tab.c"
+#line 3313 "y.tab.c"
     break;
 
-  case 90: /* exparitmetica: termo  */
-#line 1291 "parserTaPyoCa.y"
+  case 92: /* exparitmetica: termo  */
+#line 1352 "parserTaPyoCa.y"
             { (yyval.expr) = (yyvsp[0].expr); }
-#line 3241 "y.tab.c"
+#line 3319 "y.tab.c"
     break;
 
-  case 91: /* termo: termo MUL unario  */
-#line 1296 "parserTaPyoCa.y"
+  case 93: /* termo: termo MUL unario  */
+#line 1357 "parserTaPyoCa.y"
         {
             (yyval.expr).texto = fmt("%s * %s", (yyvsp[-2].expr).texto, (yyvsp[0].expr).texto);
             (yyval.expr).tipo = verificar_binario_aritmetico((yyvsp[-2].expr).tipo, (yyvsp[0].expr).tipo, "*", yylineno);
             (yyval.expr).is_ref = 0;
             free((yyvsp[-2].expr).texto); free((yyvsp[0].expr).texto);
         }
-#line 3252 "y.tab.c"
+#line 3330 "y.tab.c"
     break;
 
-  case 92: /* termo: termo DIV unario  */
-#line 1303 "parserTaPyoCa.y"
+  case 94: /* termo: termo DIV unario  */
+#line 1364 "parserTaPyoCa.y"
         {
             (yyval.expr).texto = fmt("%s / %s", (yyvsp[-2].expr).texto, (yyvsp[0].expr).texto);
             (yyval.expr).tipo = verificar_binario_aritmetico((yyvsp[-2].expr).tipo, (yyvsp[0].expr).tipo, "/", yylineno);
             (yyval.expr).is_ref = 0;
             free((yyvsp[-2].expr).texto); free((yyvsp[0].expr).texto);
         }
-#line 3263 "y.tab.c"
+#line 3341 "y.tab.c"
     break;
 
-  case 93: /* termo: unario  */
-#line 1309 "parserTaPyoCa.y"
+  case 95: /* termo: unario  */
+#line 1370 "parserTaPyoCa.y"
              { (yyval.expr) = (yyvsp[0].expr); }
-#line 3269 "y.tab.c"
+#line 3347 "y.tab.c"
     break;
 
-  case 94: /* unario: MINUS unario  */
-#line 1314 "parserTaPyoCa.y"
+  case 96: /* unario: MINUS unario  */
+#line 1375 "parserTaPyoCa.y"
         {
             (yyval.expr).tipo = verificar_unario_aritmetico((yyvsp[0].expr).tipo, "-", yylineno);
             (yyval.expr).texto = fmt("-(%s)", (yyvsp[0].expr).texto);
             (yyval.expr).is_ref = 0;
             free((yyvsp[0].expr).texto);
         }
-#line 3280 "y.tab.c"
+#line 3358 "y.tab.c"
     break;
 
-  case 95: /* unario: PLUS unario  */
-#line 1321 "parserTaPyoCa.y"
+  case 97: /* unario: PLUS unario  */
+#line 1382 "parserTaPyoCa.y"
         {
             (yyval.expr).tipo = verificar_unario_aritmetico((yyvsp[0].expr).tipo, "+", yylineno);
             (yyval.expr).texto = fmt("+(%s)", (yyvsp[0].expr).texto);
             (yyval.expr).is_ref = 0;
             free((yyvsp[0].expr).texto);
         }
-#line 3291 "y.tab.c"
+#line 3369 "y.tab.c"
     break;
 
-  case 96: /* unario: potencia  */
-#line 1327 "parserTaPyoCa.y"
+  case 98: /* unario: potencia  */
+#line 1388 "parserTaPyoCa.y"
                { (yyval.expr) = (yyvsp[0].expr); }
-#line 3297 "y.tab.c"
+#line 3375 "y.tab.c"
     break;
 
-  case 97: /* potencia: fator POW unario  */
-#line 1332 "parserTaPyoCa.y"
+  case 99: /* potencia: fator POW unario  */
+#line 1393 "parserTaPyoCa.y"
         {
             (yyval.expr).tipo = verificar_binario_aritmetico((yyvsp[-2].expr).tipo, (yyvsp[0].expr).tipo, "**", yylineno);
             (yyval.expr).is_ref = 0;
@@ -3308,17 +3386,17 @@ yyreduce:
             }
             free((yyvsp[-2].expr).texto); free((yyvsp[0].expr).texto);
         }
-#line 3312 "y.tab.c"
+#line 3390 "y.tab.c"
     break;
 
-  case 98: /* potencia: fator  */
-#line 1342 "parserTaPyoCa.y"
+  case 100: /* potencia: fator  */
+#line 1403 "parserTaPyoCa.y"
             { (yyval.expr) = (yyvsp[0].expr); }
-#line 3318 "y.tab.c"
+#line 3396 "y.tab.c"
     break;
 
-  case 99: /* l_value: ID  */
-#line 1347 "parserTaPyoCa.y"
+  case 101: /* l_value: ID  */
+#line 1408 "parserTaPyoCa.y"
         {
             Simbolo *s = buscar_simbolo((yyvsp[0].sval));
             if (!s) {
@@ -3354,11 +3432,11 @@ yyreduce:
                 }
             }
         }
-#line 3358 "y.tab.c"
+#line 3436 "y.tab.c"
     break;
 
-  case 100: /* l_value: l_value LBRACKET expressao RBRACKET  */
-#line 1383 "parserTaPyoCa.y"
+  case 102: /* l_value: l_value LBRACKET expressao RBRACKET  */
+#line 1444 "parserTaPyoCa.y"
         {
             if ((yyvsp[-3].expr).is_ref) (yyval.expr).texto = fmt("(%s)[%s]", (yyvsp[-3].expr).texto, (yyvsp[-1].expr).texto);
             else           (yyval.expr).texto = fmt("%s[%s]", (yyvsp[-3].expr).texto, (yyvsp[-1].expr).texto);
@@ -3382,11 +3460,11 @@ yyreduce:
             }
             free((yyvsp[-3].expr).texto); free((yyvsp[-1].expr).texto);
         }
-#line 3386 "y.tab.c"
+#line 3464 "y.tab.c"
     break;
 
-  case 101: /* l_value: l_value DOT ID  */
-#line 1407 "parserTaPyoCa.y"
+  case 103: /* l_value: l_value DOT ID  */
+#line 1468 "parserTaPyoCa.y"
         {
             if ((yyvsp[-2].expr).is_ref) (yyval.expr).texto = fmt("(%s)->%s", (yyvsp[-2].expr).texto, (yyvsp[0].sval));
             else           (yyval.expr).texto = fmt("%s.%s", (yyvsp[-2].expr).texto, (yyvsp[0].sval));
@@ -3413,71 +3491,71 @@ yyreduce:
             }
             free((yyvsp[-2].expr).texto); free((yyvsp[0].sval));
         }
-#line 3417 "y.tab.c"
+#line 3495 "y.tab.c"
     break;
 
-  case 102: /* fator: chamadafuncao  */
-#line 1436 "parserTaPyoCa.y"
+  case 104: /* fator: chamadafuncao  */
+#line 1497 "parserTaPyoCa.y"
                               { (yyval.expr) = (yyvsp[0].expr); }
-#line 3423 "y.tab.c"
+#line 3501 "y.tab.c"
     break;
 
-  case 103: /* fator: l_value  */
-#line 1437 "parserTaPyoCa.y"
+  case 105: /* fator: l_value  */
+#line 1498 "parserTaPyoCa.y"
                               { (yyval.expr) = (yyvsp[0].expr); }
-#line 3429 "y.tab.c"
+#line 3507 "y.tab.c"
     break;
 
-  case 104: /* fator: INT_NUM  */
-#line 1438 "parserTaPyoCa.y"
+  case 106: /* fator: INT_NUM  */
+#line 1499 "parserTaPyoCa.y"
                               { (yyval.expr).texto = fmt("%d", (yyvsp[0].ival)); (yyval.expr).tipo = criar_tipo(TIPO_INT, 0); (yyval.expr).is_ref = 0; }
-#line 3435 "y.tab.c"
+#line 3513 "y.tab.c"
     break;
 
-  case 105: /* fator: REAL_NUM  */
-#line 1439 "parserTaPyoCa.y"
+  case 107: /* fator: REAL_NUM  */
+#line 1500 "parserTaPyoCa.y"
                               { (yyval.expr).texto = fmt("%g", (yyvsp[0].fval)); (yyval.expr).tipo = criar_tipo(TIPO_REAL, 0); (yyval.expr).is_ref = 0; }
-#line 3441 "y.tab.c"
+#line 3519 "y.tab.c"
     break;
 
-  case 106: /* fator: STRING_LITERAL  */
-#line 1440 "parserTaPyoCa.y"
+  case 108: /* fator: STRING_LITERAL  */
+#line 1501 "parserTaPyoCa.y"
                               { (yyval.expr).texto = (yyvsp[0].sval); (yyval.expr).tipo = criar_tipo(TIPO_STRING, 0); (yyval.expr).is_ref = 0; }
-#line 3447 "y.tab.c"
+#line 3525 "y.tab.c"
     break;
 
-  case 107: /* fator: TRUE  */
-#line 1441 "parserTaPyoCa.y"
+  case 109: /* fator: TRUE  */
+#line 1502 "parserTaPyoCa.y"
                               { (yyval.expr).texto = strdup("true"); (yyval.expr).tipo = criar_tipo(TIPO_BOOL, 0); (yyval.expr).is_ref = 0; }
-#line 3453 "y.tab.c"
+#line 3531 "y.tab.c"
     break;
 
-  case 108: /* fator: FALSE  */
-#line 1442 "parserTaPyoCa.y"
+  case 110: /* fator: FALSE  */
+#line 1503 "parserTaPyoCa.y"
                               { (yyval.expr).texto = strdup("false"); (yyval.expr).tipo = criar_tipo(TIPO_BOOL, 0); (yyval.expr).is_ref = 0; }
-#line 3459 "y.tab.c"
+#line 3537 "y.tab.c"
     break;
 
-  case 109: /* fator: NULL_VAL  */
-#line 1443 "parserTaPyoCa.y"
+  case 111: /* fator: NULL_VAL  */
+#line 1504 "parserTaPyoCa.y"
                               { (yyval.expr).texto = strdup("NULL"); (yyval.expr).tipo = criar_tipo(TIPO_NULL, 0); (yyval.expr).is_ref = 1; }
-#line 3465 "y.tab.c"
+#line 3543 "y.tab.c"
     break;
 
-  case 110: /* fator: arrayLiteral  */
-#line 1444 "parserTaPyoCa.y"
+  case 112: /* fator: arrayLiteral  */
+#line 1505 "parserTaPyoCa.y"
                               { (yyval.expr) = (yyvsp[0].expr); (yyval.expr).is_ref = 0; }
-#line 3471 "y.tab.c"
+#line 3549 "y.tab.c"
     break;
 
-  case 111: /* fator: LPAREN expressao RPAREN  */
-#line 1445 "parserTaPyoCa.y"
+  case 113: /* fator: LPAREN expressao RPAREN  */
+#line 1506 "parserTaPyoCa.y"
                               { (yyval.expr).texto = fmt("(%s)", (yyvsp[-1].expr).texto); (yyval.expr).tipo = (yyvsp[-1].expr).tipo; (yyval.expr).is_ref = (yyvsp[-1].expr).is_ref; free((yyvsp[-1].expr).texto); }
-#line 3477 "y.tab.c"
+#line 3555 "y.tab.c"
     break;
 
-  case 112: /* arrayLiteral: LBRACKET array_elements_opt RBRACKET  */
-#line 1450 "parserTaPyoCa.y"
+  case 114: /* arrayLiteral: LBRACKET array_elements_opt RBRACKET  */
+#line 1511 "parserTaPyoCa.y"
         {
             (yyval.expr).texto = fmt("[%s]", (yyvsp[-1].alist)->c_texto);
             if ((yyvsp[-1].alist)->count == 0) {
@@ -3515,17 +3593,17 @@ yyreduce:
             }
             free_lista_args((yyvsp[-1].alist));
         }
-#line 3519 "y.tab.c"
+#line 3597 "y.tab.c"
     break;
 
-  case 113: /* array_elements_opt: lista_argumentos  */
-#line 1490 "parserTaPyoCa.y"
+  case 115: /* array_elements_opt: lista_argumentos  */
+#line 1551 "parserTaPyoCa.y"
                        { (yyval.alist) = (yyvsp[0].alist); }
-#line 3525 "y.tab.c"
+#line 3603 "y.tab.c"
     break;
 
-  case 114: /* array_elements_opt: %empty  */
-#line 1492 "parserTaPyoCa.y"
+  case 116: /* array_elements_opt: %empty  */
+#line 1553 "parserTaPyoCa.y"
         {
             ListaArgs *la = calloc(1, sizeof(ListaArgs));
             la->count = 0;
@@ -3533,11 +3611,11 @@ yyreduce:
             la->c_texto = strdup("");
             (yyval.alist) = la;
         }
-#line 3537 "y.tab.c"
+#line 3615 "y.tab.c"
     break;
 
 
-#line 3541 "y.tab.c"
+#line 3619 "y.tab.c"
 
       default: break;
     }
@@ -3761,7 +3839,7 @@ yyreturnlab:
   return yyresult;
 }
 
-#line 1501 "parserTaPyoCa.y"
+#line 1562 "parserTaPyoCa.y"
 
 
 void yyerror(const char *msg) { 

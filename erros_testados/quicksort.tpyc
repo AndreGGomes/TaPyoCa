@@ -26,10 +26,20 @@ endsub
 main()
     int[] array = [10, 7, 8, 9, 1, 5]
     int tamanho = comprimento(array)
-    
-    print("Array original: ", array)
+    int k = 0
+
+    print("Array original:")
+    while (k < tamanho)
+        print(array[k])
+        k = k + 1
+    endwhile
 
     quicksort(array, 0, tamanho - 1)
     
-    print("Array ordenado: ", array)
+    print("Array ordenado: ")
+    k = 0
+    while (k < tamanho)
+        print(array[k])
+        k = k + 1
+    endwhile
 endmain

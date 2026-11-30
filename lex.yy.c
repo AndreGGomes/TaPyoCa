@@ -567,6 +567,7 @@ char *yytext;
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <ctype.h>
 #include "semantico.h"
 #include "y.tab.h" /* Inclui a definicao dos tokens gerados pelo Yacc */
 
@@ -576,15 +577,21 @@ int indent_top = 0;
 int pending_dedents = 0;
 int handle_indent(int current_indent);
 
+/* Historico dos dois ultimos tokens entregues ao parser (usado para detectar create(X)) */
+static int h1 = 0, h2 = 0, h1_create = 0, h2_create = 0;
+
+/* O que vem logo depois do identificador atual (ignorando espacos/tabs) */
+enum { VEM_NADA = 0, VEM_ID, VEM_COLCHETES, VEM_FECHA_PAREN };
+static int espiar_seguinte(void);
+
 #define YY_DECL int _yylex(void)
 
 /* 1. MACRO PODEROSA: Inicia o Lexer forçando-o a checar a indentação na linha 1 */
 #define YY_USER_INIT { BEGIN(INDENT_STATE); }
-#line 584 "lex.yy.c"
-#define YY_NO_INPUT 1
+#line 592 "lex.yy.c"
 /* 2. Cria o estado exclusivo para processar indentação */
 
-#line 588 "lex.yy.c"
+#line 595 "lex.yy.c"
 
 #define INITIAL 0
 #define INDENT_STATE 1
@@ -645,6 +652,8 @@ extern int yywrap ( void );
 #endif
 
 #ifndef YY_NO_UNPUT
+    
+    static void yyunput ( int c, char *buf_ptr  );
     
 #endif
 
@@ -800,14 +809,14 @@ YY_DECL
 		}
 
 	{
-#line 33 "lexer.l"
+#line 39 "lexer.l"
 
 
-#line 36 "lexer.l"
+#line 42 "lexer.l"
  /* ================= ESTADO DE INDENTAÇÃO ================= */
 
  /* Ignora linhas vazias ou linhas só com comentário e continua esperando código */
-#line 811 "lex.yy.c"
+#line 820 "lex.yy.c"
 
 	while ( /*CONSTCOND*/1 )		/* loops until end-of-file is reached */
 		{
@@ -877,13 +886,13 @@ do_action:	/* This label is used only to access EOF actions. */
 case 1:
 /* rule 1 can match eol */
 YY_RULE_SETUP
-#line 39 "lexer.l"
+#line 45 "lexer.l"
 { }
 	YY_BREAK
 /* Captura os espaços no início da linha (mesmo que seja 0 espaços) */
 case 2:
 YY_RULE_SETUP
-#line 42 "lexer.l"
+#line 48 "lexer.l"
 {
     int current_indent = 0;
     for (int i = 0; i < yyleng; i++) {
@@ -898,7 +907,7 @@ YY_RULE_SETUP
     vazio, entao tratamos aqui devolvendo o caractere para a entrada */
 case 3:
 YY_RULE_SETUP
-#line 54 "lexer.l"
+#line 60 "lexer.l"
 {
     yyless(0);
     BEGIN(INITIAL);
@@ -910,7 +919,7 @@ YY_RULE_SETUP
 case 4:
 /* rule 4 can match eol */
 YY_RULE_SETUP
-#line 63 "lexer.l"
+#line 69 "lexer.l"
 { 
     BEGIN(INDENT_STATE);
     return NEWLINE; 
@@ -919,242 +928,242 @@ YY_RULE_SETUP
 /* Ignora espaços e tabs no meio do código */
 case 5:
 YY_RULE_SETUP
-#line 69 "lexer.l"
+#line 75 "lexer.l"
 ;
 	YY_BREAK
 /* Ignora comentários de fim de linha */
 case 6:
 YY_RULE_SETUP
-#line 72 "lexer.l"
+#line 78 "lexer.l"
 ;
 	YY_BREAK
 /* Palavras-chave */
 case 7:
 YY_RULE_SETUP
-#line 75 "lexer.l"
+#line 81 "lexer.l"
 { return MAIN; }
 	YY_BREAK
 case 8:
 YY_RULE_SETUP
-#line 76 "lexer.l"
+#line 82 "lexer.l"
 { return ENDMAIN; }
 	YY_BREAK
 case 9:
 YY_RULE_SETUP
-#line 77 "lexer.l"
+#line 83 "lexer.l"
 { return SUB; }
 	YY_BREAK
 case 10:
 YY_RULE_SETUP
-#line 78 "lexer.l"
+#line 84 "lexer.l"
 { return ENDSUB; }
 	YY_BREAK
 case 11:
 YY_RULE_SETUP
-#line 79 "lexer.l"
+#line 85 "lexer.l"
 { return WHILE; }
 	YY_BREAK
 case 12:
 YY_RULE_SETUP
-#line 80 "lexer.l"
+#line 86 "lexer.l"
 { return ENDWHILE; }
 	YY_BREAK
 case 13:
 YY_RULE_SETUP
-#line 81 "lexer.l"
+#line 87 "lexer.l"
 { return BREAK; }
 	YY_BREAK
 case 14:
 YY_RULE_SETUP
-#line 82 "lexer.l"
+#line 88 "lexer.l"
 { return IF; }
 	YY_BREAK
 case 15:
 YY_RULE_SETUP
-#line 83 "lexer.l"
+#line 89 "lexer.l"
 { return ELSE; }
 	YY_BREAK
 case 16:
 YY_RULE_SETUP
-#line 84 "lexer.l"
+#line 90 "lexer.l"
 { return ENDIF; }
 	YY_BREAK
 case 17:
 YY_RULE_SETUP
-#line 85 "lexer.l"
+#line 91 "lexer.l"
 { return RETURN; }
 	YY_BREAK
 case 18:
 YY_RULE_SETUP
-#line 86 "lexer.l"
+#line 92 "lexer.l"
 { return PRINT; }
 	YY_BREAK
 case 19:
 YY_RULE_SETUP
-#line 87 "lexer.l"
+#line 93 "lexer.l"
 { return READ; }
 	YY_BREAK
 case 20:
 YY_RULE_SETUP
-#line 88 "lexer.l"
+#line 94 "lexer.l"
 { return REF; }
 	YY_BREAK
 case 21:
 YY_RULE_SETUP
-#line 89 "lexer.l"
+#line 95 "lexer.l"
 { return STRUCT; }
 	YY_BREAK
 case 22:
 YY_RULE_SETUP
-#line 90 "lexer.l"
+#line 96 "lexer.l"
 { return ENDSTRUCT; }
 	YY_BREAK
 case 23:
 YY_RULE_SETUP
-#line 91 "lexer.l"
+#line 97 "lexer.l"
 { return TRUE; }
 	YY_BREAK
 case 24:
 YY_RULE_SETUP
-#line 92 "lexer.l"
+#line 98 "lexer.l"
 { return FALSE; }
 	YY_BREAK
 case 25:
 YY_RULE_SETUP
-#line 93 "lexer.l"
+#line 99 "lexer.l"
 { return NULL_VAL; }
 	YY_BREAK
 /* Tipos de Dados */
 case 26:
 YY_RULE_SETUP
-#line 96 "lexer.l"
+#line 102 "lexer.l"
 { return INT; }
 	YY_BREAK
 case 27:
 YY_RULE_SETUP
-#line 97 "lexer.l"
+#line 103 "lexer.l"
 { return REAL; }
 	YY_BREAK
 case 28:
 YY_RULE_SETUP
-#line 98 "lexer.l"
+#line 104 "lexer.l"
 { return STRING; }
 	YY_BREAK
 case 29:
 YY_RULE_SETUP
-#line 99 "lexer.l"
+#line 105 "lexer.l"
 { return BOOL; }
 	YY_BREAK
 /* Símbolos e Operadores */
 case 30:
 YY_RULE_SETUP
-#line 102 "lexer.l"
+#line 108 "lexer.l"
 { return LPAREN; }
 	YY_BREAK
 case 31:
 YY_RULE_SETUP
-#line 103 "lexer.l"
+#line 109 "lexer.l"
 { return RPAREN; }
 	YY_BREAK
 case 32:
 YY_RULE_SETUP
-#line 104 "lexer.l"
+#line 110 "lexer.l"
 { return LBRACKET; }
 	YY_BREAK
 case 33:
 YY_RULE_SETUP
-#line 105 "lexer.l"
+#line 111 "lexer.l"
 { return RBRACKET; }
 	YY_BREAK
 case 34:
 YY_RULE_SETUP
-#line 106 "lexer.l"
+#line 112 "lexer.l"
 { return COMMA; }
 	YY_BREAK
 case 35:
 YY_RULE_SETUP
-#line 107 "lexer.l"
+#line 113 "lexer.l"
 { return PLUS; }
 	YY_BREAK
 case 36:
 YY_RULE_SETUP
-#line 108 "lexer.l"
+#line 114 "lexer.l"
 { return MINUS; }
 	YY_BREAK
 case 37:
 YY_RULE_SETUP
-#line 109 "lexer.l"
+#line 115 "lexer.l"
 { return POW; }
 	YY_BREAK
 case 38:
 YY_RULE_SETUP
-#line 110 "lexer.l"
+#line 116 "lexer.l"
 { return MUL; }
 	YY_BREAK
 case 39:
 YY_RULE_SETUP
-#line 111 "lexer.l"
+#line 117 "lexer.l"
 { return DIV; }
 	YY_BREAK
 case 40:
 YY_RULE_SETUP
-#line 112 "lexer.l"
+#line 118 "lexer.l"
 { return LEQ; }
 	YY_BREAK
 case 41:
 YY_RULE_SETUP
-#line 113 "lexer.l"
+#line 119 "lexer.l"
 { return GEQ; }
 	YY_BREAK
 case 42:
 YY_RULE_SETUP
-#line 114 "lexer.l"
+#line 120 "lexer.l"
 { return EQ; }
 	YY_BREAK
 case 43:
 YY_RULE_SETUP
-#line 115 "lexer.l"
+#line 121 "lexer.l"
 { return NEQ; }
 	YY_BREAK
 case 44:
 YY_RULE_SETUP
-#line 116 "lexer.l"
+#line 122 "lexer.l"
 { return LT; }
 	YY_BREAK
 case 45:
 YY_RULE_SETUP
-#line 117 "lexer.l"
+#line 123 "lexer.l"
 { return GT; }
 	YY_BREAK
 case 46:
 YY_RULE_SETUP
-#line 118 "lexer.l"
+#line 124 "lexer.l"
 { return AND; }
 	YY_BREAK
 case 47:
 YY_RULE_SETUP
-#line 119 "lexer.l"
+#line 125 "lexer.l"
 { return OR; }
 	YY_BREAK
 case 48:
 YY_RULE_SETUP
-#line 120 "lexer.l"
+#line 126 "lexer.l"
 { return NOT; }
 	YY_BREAK
 case 49:
 YY_RULE_SETUP
-#line 121 "lexer.l"
+#line 127 "lexer.l"
 { return ASSIGN; }
 	YY_BREAK
 case 50:
 YY_RULE_SETUP
-#line 122 "lexer.l"
+#line 128 "lexer.l"
 { return DOT; }
 	YY_BREAK
 /* Retornando valores */
 case 51:
 YY_RULE_SETUP
-#line 125 "lexer.l"
+#line 131 "lexer.l"
 { 
     yylval.fval = atof(yytext); 
     return REAL_NUM; 
@@ -1162,7 +1171,7 @@ YY_RULE_SETUP
 	YY_BREAK
 case 52:
 YY_RULE_SETUP
-#line 129 "lexer.l"
+#line 135 "lexer.l"
 { 
     yylval.ival = atoi(yytext); 
     return INT_NUM; 
@@ -1171,7 +1180,7 @@ YY_RULE_SETUP
 case 53:
 /* rule 53 can match eol */
 YY_RULE_SETUP
-#line 133 "lexer.l"
+#line 139 "lexer.l"
 { 
     yylval.sval = strdup(yytext); 
     return STRING_LITERAL; 
@@ -1179,23 +1188,34 @@ YY_RULE_SETUP
 	YY_BREAK
 case 54:
 YY_RULE_SETUP
-#line 137 "lexer.l"
+#line 143 "lexer.l"
 {
     yylval.sval = strdup(yytext);
-    if (buscar_struct(yytext)) return STRUCT_ID;   /* nome de struct ja declarada = tipo */
+    if (buscar_struct(yylval.sval)) return STRUCT_ID;   /* nome de struct ja declarada = tipo */
+    /* Identificador desconhecido usado como tipo:
+         Pessoa p        -> ID seguido de ID
+         Pessoa[] lista  -> ID seguido de []
+         create(Pessoa)  -> argumento de create
+       O parser reporta "Struct 'X' nao foi declarada". */
+    {
+        int seguinte = espiar_seguinte();
+        int em_create = (h1 == LPAREN && h2 == ID && h2_create);
+        if (seguinte == VEM_ID || seguinte == VEM_COLCHETES) return TIPO_INEXISTENTE;
+        if (em_create && seguinte == VEM_FECHA_PAREN)      return TIPO_INEXISTENTE;
+    }   
     return ID;
 }
 	YY_BREAK
 /* Caractere Invalido */
 case 55:
 YY_RULE_SETUP
-#line 144 "lexer.l"
+#line 161 "lexer.l"
 { fprintf(stderr, "[Erro Lexico] Linha %d: caractere invalido '%s'\n", yylineno, yytext); }
 	YY_BREAK
 /* ================= FIM DE ARQUIVO ================= */
 case YY_STATE_EOF(INITIAL):
 case YY_STATE_EOF(INDENT_STATE):
-#line 147 "lexer.l"
+#line 164 "lexer.l"
 { 
     if (indent_top > 0) {
         indent_top--;
@@ -1206,10 +1226,10 @@ case YY_STATE_EOF(INDENT_STATE):
 	YY_BREAK
 case 56:
 YY_RULE_SETUP
-#line 155 "lexer.l"
+#line 172 "lexer.l"
 ECHO;
 	YY_BREAK
-#line 1213 "lex.yy.c"
+#line 1233 "lex.yy.c"
 
 	case YY_END_OF_BUFFER:
 		{
@@ -1542,6 +1562,47 @@ static int yy_get_next_buffer (void)
 }
 
 #ifndef YY_NO_UNPUT
+
+    static void yyunput (int c, char * yy_bp )
+{
+	char *yy_cp;
+    
+    yy_cp = (yy_c_buf_p);
+
+	/* undo effects of setting up yytext */
+	*yy_cp = (yy_hold_char);
+
+	if ( yy_cp < YY_CURRENT_BUFFER_LVALUE->yy_ch_buf + 2 )
+		{ /* need to shift things up to make room */
+		/* +2 for EOB chars. */
+		int number_to_move = (yy_n_chars) + 2;
+		char *dest = &YY_CURRENT_BUFFER_LVALUE->yy_ch_buf[
+					YY_CURRENT_BUFFER_LVALUE->yy_buf_size + 2];
+		char *source =
+				&YY_CURRENT_BUFFER_LVALUE->yy_ch_buf[number_to_move];
+
+		while ( source > YY_CURRENT_BUFFER_LVALUE->yy_ch_buf )
+			*--dest = *--source;
+
+		yy_cp += (int) (dest - source);
+		yy_bp += (int) (dest - source);
+		YY_CURRENT_BUFFER_LVALUE->yy_n_chars =
+			(yy_n_chars) = (int) YY_CURRENT_BUFFER_LVALUE->yy_buf_size;
+
+		if ( yy_cp < YY_CURRENT_BUFFER_LVALUE->yy_ch_buf + 2 )
+			YY_FATAL_ERROR( "flex scanner push-back overflow" );
+		}
+
+	*--yy_cp = (char) c;
+
+    if ( c == '\n' ){
+        --yylineno;
+    }
+
+	(yytext_ptr) = yy_bp;
+	(yy_hold_char) = *yy_cp;
+	(yy_c_buf_p) = yy_cp;
+}
 
 #endif
 
@@ -2183,16 +2244,45 @@ void yyfree (void * ptr )
 
 #define YYTABLES_NAME "yytables"
 
-#line 155 "lexer.l"
+#line 172 "lexer.l"
 
 
 /* Wrapper para distribuir múltiplos DEDENTs acumulados */
 int yylex(void) {
+    int tok;    
     if (pending_dedents > 0) {
         pending_dedents--;
-        return DEDENT;
+        tok = DEDENT;
+    } else {
+        tok = _yylex();
     }
-    return _yylex();
+    h2 = h1; h2_create = h1_create;
+    h1 = tok;
+    h1_create = (tok == ID && yylval.sval && strcmp(yylval.sval, "create") == 0);
+    return tok;
+}
+
+/* Le (sem consumir) os caracteres seguintes na mesma linha e devolve o que encontrou. */
+static int espiar_seguinte(void) {
+    char buf[64];
+    int n = 0, c, res = VEM_NADA, apos_colchete = 0;
+
+    while (n < (int)sizeof(buf)) {
+        c = input();
+        if (c <= 0) break;                 /* fim de arquivo */
+        buf[n++] = (char)c;
+        if (c == ' ' || c == '\t') continue;
+        if (!apos_colchete) {
+            if (isalpha((unsigned char)c) || c == '_') res = VEM_ID;
+            else if (c == ')')                         res = VEM_FECHA_PAREN;
+            else if (c == '[') { apos_colchete = 1; continue; }
+        } else if (c == ']') {
+            res = VEM_COLCHETES;
+        }
+        break;
+    }
+    while (n > 0) unput(buf[--n]);         /* devolve tudo ao fluxo de entrada */
+    return res;
 }
 
 /* Compara a indentacao da linha com a pilha. Retorna INDENT, DEDENT ou 0 */

@@ -30,6 +30,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdarg.h>
+#include <ctype.h>
 #include "semantico.h"
 
 #define MAX_IFS 100
@@ -162,11 +163,24 @@ static char *tipo_para_c(Tipo t) {
     return strdup(buf);
 }
 
+/* 1 se a string e um identificador simples (ex: "v"), 0 caso contrario (ex: "v[i]", "(*v)") */
+static int ident_simples(const char *s) {
+    if (!(isalpha((unsigned char)s[0]) || s[0] == '_')) return 0;
+    for (; *s; s++) if (!(isalnum((unsigned char)*s) || *s == '_')) return 0;
+    return 1;
+}
+
 /* ---------- estruturas auxiliares para o semantico ---------- */
 
 static Tipo retorno_esperado;
 static int encontrou_return = 0;
 static StructDef *struct_atual = NULL;   /* struct sendo declarada no momento */
+static int num_mains = 0;                /* quantas funcoes 'main' foram declaradas */
+
+/* Guarda a ultima chamada a swap para a trilha de depuracao mostrar "[swap] swap(a, b)"
+   em vez do codigo C expandido. swap_c_txt = C gerado; swap_src_txt = texto original. */
+static char *swap_c_txt = NULL;
+static char *swap_src_txt = NULL;
 
 %}
 
@@ -203,6 +217,7 @@ static StructDef *struct_atual = NULL;   /* struct sendo declarada no momento */
 %token <fval> REAL_NUM
 %token <sval> ID
 %token <sval> STRUCT_ID
+%token <sval> TIPO_INEXISTENTE   /* identificador desconhecido usado como tipo */
 %token <sval> STRING_LITERAL
 
 /* Nao-terminais tipados */
@@ -220,6 +235,9 @@ static StructDef *struct_atual = NULL;   /* struct sendo declarada no momento */
 programa
     : declaracoes_globais
         {
+            if (num_mains == 0) {
+                erro_semantico(yylineno, "O programa nao possui a funcao 'main'.");
+            }
             if (obter_qtd_erros_semanticos() == 0) {
                 printf("Analise sintatica e semantica concluida com sucesso.\n");
             } else {
@@ -300,6 +318,10 @@ campo
 main_block
     : MAIN LPAREN RPAREN
         {
+            num_mains++;
+            if (num_mains > 1) {
+                erro_semantico(yylineno, "Funcao 'main' declarada mais de uma vez: o programa deve ter apenas uma 'main'.");
+            }
             pr("[main]");
             emit_c("int main(void) %c", 123);
             depth++;
@@ -481,7 +503,12 @@ comando
     | comandoif     {}
     | comandowhile  {}
     | comandobreak  {}
-    | chamadafuncao { pr("[chamada] %s", $1.texto); emit_c("%s;", $1.texto); free($1.texto); }
+    | chamadafuncao {
+            if (swap_c_txt && strcmp($1.texto, swap_c_txt) == 0) pr("[swap] %s", swap_src_txt);
+            else                                                 pr("[chamada] %s", $1.texto);
+            emit_c("%s;", $1.texto);
+            free($1.texto);
+        }
     | retorno       {}
     | comandoprint  {}
     ;
@@ -959,7 +986,16 @@ retorno
     ;
 
 chamadafuncao
-    : ID LPAREN STRUCT_ID RPAREN
+    : ID LPAREN TIPO_INEXISTENTE RPAREN
+        {
+            erro_semantico(yylineno, "Struct '%s' nao foi declarada.", $3);
+            $$.tipo = criar_tipo(TIPO_ERRO, 0);
+            $$.texto = strdup("NULL");
+            $$.is_ref = 0;
+            free($1);
+            free($3);
+        }
+    | ID LPAREN STRUCT_ID RPAREN
         {
             if (strcmp($1, "create") != 0) {
                 erro_semantico(yylineno, "Subrotina '%s' nao pode receber o tipo '%s' como argumento.", $1, $3);
@@ -1008,12 +1044,32 @@ chamadafuncao
                 $$.is_ref = 0;
                 if ($3->count != 2) {
                     erro_semantico(yylineno, "'swap' espera 2 argumentos, recebeu %d.", $3->count);
+                } else if ($3->is_ref[0] || $3->is_ref[1]) {
+                    erro_semantico(yylineno, "'swap' nao aceita argumentos passados por referencia ('ref').");
                 } else if (!tipos_identicos($3->tipos[0], $3->tipos[1])) {
                     erro_semantico(yylineno, "'swap' requer argumentos exatamente do mesmo tipo, recebeu '%s' e '%s'.",
                                    tipo_para_string($3->tipos[0]), tipo_para_string($3->tipos[1]));
                 }
                 $$.tipo = criar_tipo(TIPO_VOID, 0);
-                $$.texto = fmt("%s(%s)", $1, $3->c_texto);
+                if ($3->count == 2) {
+                    const char *a = $3->c_itens[0], *b = $3->c_itens[1];
+                    if ($3->tipos[0].dimensao > 0 && ident_simples(a) && ident_simples(b)) {
+                        /* arrays: troca os ponteiros e os comprimentos */
+                        $$.texto = fmt("do { __typeof__(%s) _tpc_t = (%s); (%s) = (%s); (%s) = _tpc_t; "
+                                       "int _tpc_n = _len_%s; _len_%s = _len_%s; _len_%s = _tpc_n; } while(0)",
+                                       a, a, a, b, b, a, a, b, b);
+                    } else {
+                        /* troca autocontida: nao depende de nada definido no cabecalho do C gerado */
+                        $$.texto = fmt("do { __typeof__(%s) _tpc_t = (%s); (%s) = (%s); (%s) = _tpc_t; } while(0)",
+                                       a, a, a, b, b);
+                    }
+                    free(swap_c_txt); free(swap_src_txt);
+                    swap_c_txt   = strdup($$.texto);
+                    swap_src_txt = fmt("swap (%s, %s)", a, b);
+                }
+                else {
+                    $$.texto = strdup("");
+                }
             }
             /* 3. Built-in: append(ref array, elemento) -> void */
             else if (strcmp($1, "append") == 0) {
@@ -1204,6 +1260,11 @@ tipo
     | STRING                   { $$ = strdup("string"); }
     | BOOL                     { $$ = strdup("bool"); }
     | STRUCT_ID                { $$ = $1; }
+    | TIPO_INEXISTENTE
+        {
+            erro_semantico(yylineno, "Struct '%s' nao foi declarada.", $1);
+            $$ = $1;   /* parse_tipo_string() converte em TIPO_ERRO, sem erros em cascata */
+        }
     | tipo LBRACKET RBRACKET   { $$ = fmt("%s[]", $1); free($1); }
     ;
 

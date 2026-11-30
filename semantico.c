@@ -103,6 +103,7 @@ Simbolo* inserir_variavel_ref(const char *nome, Tipo tipo, int is_ref, int linha
 }
 
 Simbolo* inserir_variavel(const char *nome, Tipo tipo, int linha) {
+        
     return inserir_variavel_ref(nome, tipo, 0, linha);
 }
 
@@ -235,7 +236,10 @@ Tipo parse_tipo_string(const char *str) {
     if (strcmp(base_nome, "real") == 0)   return criar_tipo(TIPO_REAL, dim);
     if (strcmp(base_nome, "string") == 0) return criar_tipo(TIPO_STRING, dim);
     if (strcmp(base_nome, "bool") == 0)   return criar_tipo(TIPO_BOOL, dim);
-
+    /* Struct inexistente: o erro "nao foi declarada" ja foi emitido pelo parser;
+       devolve TIPO_ERRO para nao gerar erros em cascata. */
+    if (buscar_struct(base_nome) == NULL) return criar_tipo(TIPO_ERRO, dim);
+    
     return criar_tipo_struct(base_nome, dim);
 }
 

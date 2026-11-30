@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <ctype.h>
 #include "semantico.h"
 #include "y.tab.h" /* Inclui a definicao dos tokens gerados pelo Yacc */
 
@@ -11,6 +12,13 @@ int indent_top = 0;
 int pending_dedents = 0;
 int handle_indent(int current_indent);
 
+/* Historico dos dois ultimos tokens entregues ao parser (usado para detectar create(X)) */
+static int h1 = 0, h2 = 0, h1_create = 0, h2_create = 0;
+
+/* O que vem logo depois do identificador atual (ignorando espacos/tabs) */
+enum { VEM_NADA = 0, VEM_ID, VEM_COLCHETES, VEM_FECHA_PAREN };
+static int espiar_seguinte(void);
+
 #define YY_DECL int _yylex(void)
 
 /* 1. MACRO PODEROSA: Inicia o Lexer forçando-o a checar a indentação na linha 1 */
@@ -19,8 +27,6 @@ int handle_indent(int current_indent);
 
 %option yylineno
 %option noyywrap
-%option noinput
-%option nounput
 
 /* 2. Cria o estado exclusivo para processar indentação */
 %x INDENT_STATE
@@ -135,7 +141,18 @@ REAL_PAT {DIGIT}+"."{DIGIT}+
 }
 {ID}       {
     yylval.sval = strdup(yytext);
-    if (buscar_struct(yytext)) return STRUCT_ID;   /* nome de struct ja declarada = tipo */
+    if (buscar_struct(yylval.sval)) return STRUCT_ID;   /* nome de struct ja declarada = tipo */
+    /* Identificador desconhecido usado como tipo:
+         Pessoa p        -> ID seguido de ID
+         Pessoa[] lista  -> ID seguido de []
+         create(Pessoa)  -> argumento de create
+       O parser reporta "Struct 'X' nao foi declarada". */
+    {
+        int seguinte = espiar_seguinte();
+        int em_create = (h1 == LPAREN && h2 == ID && h2_create);
+        if (seguinte == VEM_ID || seguinte == VEM_COLCHETES) return TIPO_INEXISTENTE;
+        if (em_create && seguinte == VEM_FECHA_PAREN)      return TIPO_INEXISTENTE;
+    }   
     return ID;
 }
 
@@ -155,11 +172,40 @@ REAL_PAT {DIGIT}+"."{DIGIT}+
 
 /* Wrapper para distribuir múltiplos DEDENTs acumulados */
 int yylex(void) {
+    int tok;    
     if (pending_dedents > 0) {
         pending_dedents--;
-        return DEDENT;
+        tok = DEDENT;
+    } else {
+        tok = _yylex();
     }
-    return _yylex();
+    h2 = h1; h2_create = h1_create;
+    h1 = tok;
+    h1_create = (tok == ID && yylval.sval && strcmp(yylval.sval, "create") == 0);
+    return tok;
+}
+
+/* Le (sem consumir) os caracteres seguintes na mesma linha e devolve o que encontrou. */
+static int espiar_seguinte(void) {
+    char buf[64];
+    int n = 0, c, res = VEM_NADA, apos_colchete = 0;
+
+    while (n < (int)sizeof(buf)) {
+        c = input();
+        if (c <= 0) break;                 /* fim de arquivo */
+        buf[n++] = (char)c;
+        if (c == ' ' || c == '\t') continue;
+        if (!apos_colchete) {
+            if (isalpha((unsigned char)c) || c == '_') res = VEM_ID;
+            else if (c == ')')                         res = VEM_FECHA_PAREN;
+            else if (c == '[') { apos_colchete = 1; continue; }
+        } else if (c == ']') {
+            res = VEM_COLCHETES;
+        }
+        break;
+    }
+    while (n > 0) unput(buf[--n]);         /* devolve tudo ao fluxo de entrada */
+    return res;
 }
 
 /* Compara a indentacao da linha com a pilha. Retorna INDENT, DEDENT ou 0 */
