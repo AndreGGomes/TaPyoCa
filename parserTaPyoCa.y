@@ -175,6 +175,7 @@ static int num_mains = 0;                /* quantas funcoes 'main' foram declara
 static char *swap_txt = NULL;    /* "swap(a, b)": identifica a chamada */
 static char *swap_a = NULL, *swap_b = NULL;   /* operandos em C */
 static char *swap_tipo = NULL;   /* tipo C do temporario */
+static char *swap_len_a = NULL, *swap_len_b = NULL; /* comprimentos em C (quando array) */
 
 /* Dados da ultima chamada a append, usados pelo comando para emitir a insercao em C */
 static char *append_txt = NULL;                       /* "append(ref a, v)": identifica a chamada */
@@ -554,7 +555,12 @@ comando
                 depth++;
                 emit_c("%s _tpc_t = %s;", swap_tipo, swap_a);
                 emit_c("%s = %s;", swap_a, swap_b);
-                emit_c("%s = _tpc_t;", swap_b);              
+                emit_c("%s = _tpc_t;", swap_b);
+                if (swap_len_a && swap_len_b) {
+                    emit_c("int _tpc_len = %s;", swap_len_a);
+                    emit_c("%s = %s;", swap_len_a, swap_len_b);
+                    emit_c("%s = _tpc_len;", swap_len_b);
+                }
                 depth--;
                 emit_c("}");
             } else if (append_txt && strcmp($1.texto, append_txt) == 0) {
@@ -1117,10 +1123,20 @@ chamadafuncao
                     const char *a = $3->c_itens[0], *b = $3->c_itens[1];
                     $$.texto = fmt("swap(%s, %s)", a, b);
                     free(swap_txt); free(swap_a); free(swap_b); free(swap_tipo);
-                    swap_txt  = strdup($$.texto);
-                    swap_a    = strdup(a);
-                    swap_b    = strdup(b);
-                    swap_tipo = tipo_para_c($3->tipos[0]);
+                    free(swap_len_a); free(swap_len_b);
+                    swap_txt   = strdup($$.texto);
+                    swap_a     = strdup(a);
+                    swap_b     = strdup(b);
+                    swap_tipo  = tipo_para_c($3->tipos[0]);
+                    if ($3->tipos[0].dimensao > 0 &&
+                        (eh_deref_ident(a) || (strchr(a, '(') == NULL && strchr(a, '[') == NULL)) &&
+                        (eh_deref_ident(b) || (strchr(b, '(') == NULL && strchr(b, '[') == NULL))) {
+                        swap_len_a = len_expr(a);
+                        swap_len_b = len_expr(b);
+                    } else {
+                        swap_len_a = NULL;
+                        swap_len_b = NULL;
+                    }
                 }
                 else {
                     $$.texto = strdup("");
