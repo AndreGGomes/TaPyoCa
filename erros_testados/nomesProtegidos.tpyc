@@ -1,0 +1,7 @@
+sub create()
+    int b
+endsub
+
+main()
+    int a
+endmain

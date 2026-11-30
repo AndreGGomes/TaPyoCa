@@ -1,0 +1,89 @@
+sub inserir(ref int[] chaves, ref int[] esquerda, ref int[] direita, int valor)
+    int atual = 0
+    bool inserido = false
+
+    while (inserido == false)
+        if (valor < chaves[atual])
+            if (esquerda[atual] == -1)
+                append(ref chaves, valor)
+                append(ref esquerda, -1)
+                append(ref direita, -1)
+
+                esquerda[atual] = comprimento(chaves) - 1
+                inserido = true
+            else
+                atual = esquerda[atual]
+            endif
+        else
+            if (valor > chaves[atual])
+                if (direita[atual] == -1)
+                    append(ref chaves, valor)
+                    append(ref esquerda, -1)
+                    append(ref direita, -1)
+
+                    direita[atual] = comprimento(chaves) - 1
+                    inserido = true
+                else
+                    atual = direita[atual]
+                endif
+            else
+                inserido = true
+            endif
+        endif
+    endwhile
+endsub
+
+sub imprimir(ref int[] chaves, ref int[] esquerda, ref int[] direita, int atual, int nivel)
+    if (atual != -1)
+        print("Nivel:", nivel, "Chave:", chaves[atual])
+
+        imprimir(ref chaves, ref esquerda, ref direita, esquerda[atual], nivel + 1)
+        imprimir(ref chaves, ref esquerda, ref direita, direita[atual], nivel + 1)
+    endif
+endsub
+
+main()
+    int[] valores = [50, 30, 70, 20, 40, 60, 80]
+
+    int[] chaves = [valores[0]]
+    int[] esquerda = [-1]
+    int[] direita = [-1]
+
+    int raiz = 0
+    int i = 1
+
+    while (i < comprimento(valores))
+        inserir(ref chaves, ref esquerda, ref direita, valores[i])
+        i = i + 1
+    endwhile
+
+    i = 0
+
+    while (i < comprimento(chaves))
+        print(chaves[i], esquerda[i], direita[i])
+        i = i + 1
+    endwhile
+
+    int atual_minimo = raiz
+    int nivel_minimo = 0
+
+    while (esquerda[atual_minimo] != -1)
+        atual_minimo = esquerda[atual_minimo]
+        nivel_minimo = nivel_minimo + 1
+    endwhile
+
+    print("Menor valor:", chaves[atual_minimo], "Nivel:", nivel_minimo)
+
+    int atual_maximo = raiz
+    int nivel_maximo = 0
+
+    while (direita[atual_maximo] != -1)
+        atual_maximo = direita[atual_maximo]
+        nivel_maximo = nivel_maximo + 1
+    endwhile
+
+    print("Maior valor:", chaves[atual_maximo], "Nivel:", nivel_maximo)
+
+    print("Arvore binaria:")
+    imprimir(ref chaves, ref esquerda, ref direita, raiz, 0)
+endmain
