@@ -176,6 +176,33 @@ static char *swap_txt = NULL;    /* "swap(a, b)": identifica a chamada */
 static char *swap_a = NULL, *swap_b = NULL;   /* operandos em C */
 static char *swap_tipo = NULL;   /* tipo C do temporario */
 
+/* Dados da ultima chamada a append, usados pelo comando para emitir a insercao em C */
+static char *append_txt = NULL;                       /* "append(ref a, v)": identifica a chamada */
+static char *append_arr = NULL, *append_len = NULL;   /* array e comprimento (lvalues em C) */
+static char *append_val = NULL;                       /* elemento a inserir */
+
+/* 1 se t tem a forma "(*nome)": parametro 'ref' (escalar/array) desreferenciado automaticamente */
+static int eh_deref_ident(const char *t) {
+    size_t n = strlen(t);
+    if (n < 4 || t[0] != '(' || t[1] != '*' || t[n - 1] != ')') return 0;
+    if (!(isalpha((unsigned char)t[2]) || t[2] == '_')) return 0;
+    for (size_t i = 3; i < n - 1; i++)
+        if (!(isalnum((unsigned char)t[i]) || t[i] == '_')) return 0;
+    return 1;
+}
+
+/* Dado o texto C de um array (l_value), devolve a expressao C do seu comprimento:
+     x      ->  _len_x
+     (*x)   ->  (*_len_x)    (array recebido por 'ref')
+   Qualquer outra forma segue o formato antigo "_len_<texto>". Quem recebe deve dar free. */
+static char *len_expr(const char *t) {
+    size_t n = strlen(t);
+    char *out = malloc(n + 16);
+    if (eh_deref_ident(t)) sprintf(out, "(*_len_%.*s)", (int)(n - 3), t + 2);
+    else                   sprintf(out, "_len_%s", t);
+    return out;
+}
+
 %}
 
 %code {
@@ -507,6 +534,11 @@ comando
                 emit_c("%s = _tpc_t;", swap_b);              
                 depth--;
                 emit_c("}");
+            } else if (append_txt && strcmp($1.texto, append_txt) == 0) {
+                pr("[append] %s", $1.texto);
+                emit_c("%s = realloc(%s, (%s + 1) * sizeof(*%s));", append_arr, append_arr, append_len, append_arr);
+                emit_c("%s[%s] = %s;", append_arr, append_len, append_val);
+                emit_c("%s = %s + 1;", append_len, append_len);
             } else {
                 pr("[chamada] %s", $1.texto);
                 emit_c("%s;", $1.texto);
@@ -657,8 +689,11 @@ declaracaovar
                         free(elem_c); free(init);
                     } else if (t_var.dimensao > 0) {
                         emit_c("%s %s = %s;", t_c, $2, $4.texto);
-                        if (strchr($4.texto, '(') == NULL && strchr($4.texto, '[') == NULL) {
-                            emit_c("int _len_%s = _len_%s;", $2, $4.texto);
+                        if (eh_deref_ident($4.texto) ||
+                            (strchr($4.texto, '(') == NULL && strchr($4.texto, '[') == NULL)) {
+                            char *len_c = len_expr($4.texto);
+                            emit_c("int _len_%s = %s;", $2, len_c);
+                            free(len_c);
                         } else {
                             emit_c("int _len_%s = 0;", $2);
                         }
@@ -1039,7 +1074,7 @@ chamadafuncao
                     if (s_arr && s_arr->is_ref) {
                         $$.texto = fmt("(*_len_%s)", nome_raw);
                     } else {
-                        $$.texto = fmt("_len_%s", nome_raw);
+                        $$.texto = len_expr(nome_raw);
                     }
                 }
             }
@@ -1097,13 +1132,20 @@ chamadafuncao
                     } else if ($3->tipos[0].base != TIPO_ERRO) {
                         const char *nome_raw = $3->nomes[0];
                         Simbolo *s_arr = buscar_simbolo(nome_raw);
+                        char *arr_c, *len_c;
                         if (s_arr && s_arr->is_ref) {
-                            $$.texto = fmt("do { (*%s) = realloc((*%s), ((*_len_%s) + 1) * sizeof(*(*%s))); (*%s)[(*_len_%s)++] = %s; } while(0)",
-                                           nome_raw, nome_raw, nome_raw, nome_raw, nome_raw, nome_raw, $3->c_itens[1]);
+                            arr_c = fmt("(*%s)", nome_raw);
+                            len_c = fmt("(*_len_%s)", nome_raw);
                         } else {
-                            $$.texto = fmt("do { %s = realloc(%s, (_len_%s + 1) * sizeof(*%s)); %s[_len_%s++] = %s; } while(0)",
-                                           nome_raw, nome_raw, nome_raw, nome_raw, nome_raw, nome_raw, $3->c_itens[1]);
+                            arr_c = strdup(nome_raw);
+                            len_c = len_expr(nome_raw);
                         }
+                        $$.texto = fmt("append(%s)", $3->texto);
+                        free(append_txt); free(append_arr); free(append_len); free(append_val);
+                        append_txt = strdup($$.texto);
+                        append_arr = arr_c;
+                        append_len = len_c;
+                        append_val = strdup($3->c_itens[1]);
                     } else {
                         $$.texto = strdup("");
                     }
@@ -1184,9 +1226,11 @@ lista_argumentos
                 $1->nomes[idx] = strdup($4.texto);
                 $1->c_itens[idx] = $4.is_ref ? strdup($4.texto) : fmt("&(%s)", $4.texto);
                 char *novo_t = fmt("%s, ref %s", $1->texto, $4.texto);
+                char *len_c = len_expr($4.texto);
                 char *novo_c = ($4.tipo.dimensao > 0)
-                    ? fmt("%s, &(%s), &(_len_%s)", $1->c_texto, $4.texto, $4.texto)
+                    ? fmt("%s, &(%s), &(%s)", $1->c_texto, $4.texto, len_c)
                     : fmt("%s, %s", $1->c_texto, $1->c_itens[idx]);
+                free(len_c);
                 free($1->texto); free($1->c_texto);
                 $1->texto = novo_t;
                 $1->c_texto = novo_c;
@@ -1205,9 +1249,13 @@ lista_argumentos
             la->c_itens[0] = $2.is_ref ? strdup($2.texto) : fmt("&(%s)", $2.texto);
             la->count = 1;
             la->texto = fmt("ref %s", $2.texto);
-            la->c_texto = ($2.tipo.dimensao > 0)
-                ? fmt("&(%s), &(_len_%s)", $2.texto, $2.texto)
-                : strdup(la->c_itens[0]);
+            {
+                char *len_c = len_expr($2.texto);
+                la->c_texto = ($2.tipo.dimensao > 0)
+                    ? fmt("&(%s), &(%s)", $2.texto, len_c)
+                    : strdup(la->c_itens[0]);
+                free(len_c);
+            }
             free($2.texto);
             $$ = la;
         }
@@ -1220,9 +1268,11 @@ lista_argumentos
                 $1->nomes[idx] = strdup($3.texto);
                 $1->c_itens[idx] = strdup($3.texto);
                 char *novo_t = fmt("%s, %s", $1->texto, $3.texto);
+                char *len_c = len_expr($3.texto);
                 char *novo_c = ($3.tipo.dimensao > 0)
-                    ? fmt("%s, %s, _len_%s", $1->c_texto, $3.texto, $3.texto)
+                    ? fmt("%s, %s, %s", $1->c_texto, $3.texto, len_c)
                     : fmt("%s, %s", $1->c_texto, $3.texto);
+                free(len_c);
                 free($1->texto); free($1->c_texto);
                 $1->texto = novo_t;
                 $1->c_texto = novo_c;
@@ -1241,9 +1291,13 @@ lista_argumentos
             la->c_itens[0] = strdup($1.texto);
             la->count = 1;
             la->texto = strdup($1.texto);
-            la->c_texto = ($1.tipo.dimensao > 0)
-                ? fmt("%s, _len_%s", $1.texto, $1.texto)
-                : strdup($1.texto);
+            {
+                char *len_c = len_expr($1.texto);
+                la->c_texto = ($1.tipo.dimensao > 0)
+                    ? fmt("%s, %s", $1.texto, len_c)
+                    : strdup($1.texto);
+                free(len_c);
+            }
             free($1.texto);
             $$ = la;
         }
