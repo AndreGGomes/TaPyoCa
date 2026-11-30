@@ -163,13 +163,6 @@ static char *tipo_para_c(Tipo t) {
     return strdup(buf);
 }
 
-/* 1 se a string e um identificador simples (ex: "v"), 0 caso contrario (ex: "v[i]", "(*v)") */
-static int ident_simples(const char *s) {
-    if (!(isalpha((unsigned char)s[0]) || s[0] == '_')) return 0;
-    for (; *s; s++) if (!(isalnum((unsigned char)*s) || *s == '_')) return 0;
-    return 1;
-}
-
 /* ---------- estruturas auxiliares para o semantico ---------- */
 
 static Tipo retorno_esperado;
@@ -179,8 +172,9 @@ static int num_mains = 0;                /* quantas funcoes 'main' foram declara
 
 /* Guarda a ultima chamada a swap para a trilha de depuracao mostrar "[swap] swap(a, b)"
    em vez do codigo C expandido. swap_c_txt = C gerado; swap_src_txt = texto original. */
-static char *swap_c_txt = NULL;
-static char *swap_src_txt = NULL;
+static char *swap_txt = NULL;    /* "swap(a, b)": identifica a chamada */
+static char *swap_a = NULL, *swap_b = NULL;   /* operandos em C */
+static char *swap_tipo = NULL;   /* tipo C do temporario */
 
 %}
 
@@ -504,9 +498,19 @@ comando
     | comandowhile  {}
     | comandobreak  {}
     | chamadafuncao {
-            if (swap_c_txt && strcmp($1.texto, swap_c_txt) == 0) pr("[swap] %s", swap_src_txt);
-            else                                                 pr("[chamada] %s", $1.texto);
-            emit_c("%s;", $1.texto);
+            if (swap_txt && strcmp($1.texto, swap_txt) == 0) {
+                pr("[swap] %s", $1.texto);
+                emit_c("{");
+                depth++;
+                emit_c("%s _tpc_t = %s;", swap_tipo, swap_a);
+                emit_c("%s = %s;", swap_a, swap_b);
+                emit_c("%s = _tpc_t;", swap_b);              
+                depth--;
+                emit_c("}");
+            } else {
+                pr("[chamada] %s", $1.texto);
+                emit_c("%s;", $1.texto);
+            }
             free($1.texto);
         }
     | retorno       {}
@@ -1053,19 +1057,12 @@ chamadafuncao
                 $$.tipo = criar_tipo(TIPO_VOID, 0);
                 if ($3->count == 2) {
                     const char *a = $3->c_itens[0], *b = $3->c_itens[1];
-                    if ($3->tipos[0].dimensao > 0 && ident_simples(a) && ident_simples(b)) {
-                        /* arrays: troca os ponteiros e os comprimentos */
-                        $$.texto = fmt("do { __typeof__(%s) _tpc_t = (%s); (%s) = (%s); (%s) = _tpc_t; "
-                                       "int _tpc_n = _len_%s; _len_%s = _len_%s; _len_%s = _tpc_n; } while(0)",
-                                       a, a, a, b, b, a, a, b, b);
-                    } else {
-                        /* troca autocontida: nao depende de nada definido no cabecalho do C gerado */
-                        $$.texto = fmt("do { __typeof__(%s) _tpc_t = (%s); (%s) = (%s); (%s) = _tpc_t; } while(0)",
-                                       a, a, a, b, b);
-                    }
-                    free(swap_c_txt); free(swap_src_txt);
-                    swap_c_txt   = strdup($$.texto);
-                    swap_src_txt = fmt("swap (%s, %s)", a, b);
+                    $$.texto = fmt("swap(%s, %s)", a, b);
+                    free(swap_txt); free(swap_a); free(swap_b); free(swap_tipo);
+                    swap_txt  = strdup($$.texto);
+                    swap_a    = strdup(a);
+                    swap_b    = strdup(b);
+                    swap_tipo = tipo_para_c($3->tipos[0]);
                 }
                 else {
                     $$.texto = strdup("");

@@ -14,14 +14,22 @@ int particionar(int* array, int _len_array, int inicio, int fim) {
         if( !(array[j] <= pivo) ) goto L2;
         {
             i = i + 1;
-            do { __typeof__(array[i]) _tpc_t = (array[i]); (array[i]) = (array[j]); (array[j]) = _tpc_t; } while(0);
+            {
+                int _tpc_t = array[i];
+                array[i] = array[j];
+                array[j] = _tpc_t;
+            }
         }
         L2: ;
         j = j + 1;
     }
     goto L0;
     L1: ;
-    do { __typeof__(array[i + 1]) _tpc_t = (array[i + 1]); (array[i + 1]) = (array[fim]); (array[fim]) = _tpc_t; } while(0);
+    {
+        int _tpc_t = array[i + 1];
+        array[i + 1] = array[fim];
+        array[fim] = _tpc_t;
+    }
     return i + 1;
 }
 
