@@ -1,14 +1,9 @@
 struct Pessoa
     string nome
     int idade
+    Pessoa a
 endstruct
 
 main()
-    Pessoa a
-    print("digite seu nome:")
-    a.nome = "andre"
-    print("digite sua idade:")
-    a.idade = read()
-
-    print("Oi", a.nome, "você tem", a.idade, "anos!")
+    print("oi")
 endmain

@@ -164,6 +164,15 @@ StructDef* inserir_struct(const char *nome, int linha) {
 
 int adicionar_campo_struct(StructDef *st, const char *nome_campo, Tipo tipo_campo, int is_ref, int linha) {
     if (!st) return 0;
+
+    if (!is_ref && tipo_campo.base == TIPO_STRUCT && tipo_campo.dimensao == 0) {
+        if (buscar_struct(tipo_campo.nome_struct) != NULL) {
+            erro_semantico(linha, "Campo '%s' do tipo struct '%s' deve ser declarado por referencia ('ref %s %s').",
+                           nome_campo, tipo_campo.nome_struct, tipo_campo.nome_struct, nome_campo);
+        }
+        return 0;
+    }
+
     for (int i = 0; i < st->num_campos; i++) {
         if (strcmp(st->campos[i].nome, nome_campo) == 0) {
             erro_semantico(linha, "Campo '%s' duplicado na struct '%s'.", nome_campo, st->nome);

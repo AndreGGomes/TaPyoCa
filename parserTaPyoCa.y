@@ -175,6 +175,7 @@ static int num_mains = 0;                /* quantas funcoes 'main' foram declara
 static char *swap_txt = NULL;    /* "swap(a, b)": identifica a chamada */
 static char *swap_a = NULL, *swap_b = NULL;   /* operandos em C */
 static char *swap_tipo = NULL;   /* tipo C do temporario */
+static char *swap_len_a = NULL, *swap_len_b = NULL; /* comprimentos em C (quando array) */
 
 /* Dados da ultima chamada a append, usados pelo comando para emitir a insercao em C */
 static char *append_txt = NULL;                       /* "append(ref a, v)": identifica a chamada */
@@ -242,10 +243,10 @@ static char *len_expr(const char *t) {
 %token <sval> STRING_LITERAL
 
 /* Nao-terminais tipados */
-%type <sval> tipo tipo_opt op_relacional
+%type <sval> tipo tipo_opt nome_subrotina op_relacional
 %type <plist> parametros_opt lista_parametros
 %type <alist> argumentos_opt lista_argumentos array_elements_opt
-%type <expr> expressao explogica exp_and exp_not exprelacional exparitmetica termo unario
+%type <expr> expressao explogica exp_and exp_not exprelacional exparitimetica termo unario
 %type <expr> l_value fator potencia arrayLiteral chamadafuncao
 
 
@@ -318,19 +319,23 @@ campo
         {
             pr("[campo] ref %s %s", $2, $3);
             Tipo t = parse_tipo_string($2);
-            adicionar_campo_struct(struct_atual, $3, t, 1, yylineno);
-            char *t_c = tipo_para_c(t);
-            emit_c("%s *%s;", t_c, $3);
-            free(t_c); free($2); free($3);
+            if (adicionar_campo_struct(struct_atual, $3, t, 1, yylineno)) {
+                char *t_c = tipo_para_c(t);
+                emit_c("%s *%s;", t_c, $3);
+                free(t_c);
+            }
+            free($2); free($3);
         }
     | tipo ID
         {
             pr("[campo] %s %s", $1, $2);
             Tipo t = parse_tipo_string($1);
-            adicionar_campo_struct(struct_atual, $2, t, 0, yylineno);
-            char *t_c = tipo_para_c(t);
-            emit_c("%s %s;", t_c, $2);
-            free(t_c); free($1); free($2);
+            if (adicionar_campo_struct(struct_atual, $2, t, 0, yylineno)) {
+                char *t_c = tipo_para_c(t);
+                emit_c("%s %s;", t_c, $2);
+                free(t_c);
+            }
+            free($1); free($2);
         }
     ;
 
@@ -362,10 +367,21 @@ main_block
     ;
 
 subrotina
-    : SUB tipo_opt ID LPAREN parametros_opt RPAREN
+    : SUB tipo_opt nome_subrotina LPAREN parametros_opt RPAREN
         {
             if ($2[0]) pr("[sub] %s %s(%s)", $2, $3, $5->texto);
             else       pr("[sub] %s(%s)", $3, $5->texto);
+
+            int nome_reservado = (strcmp($3, "swap") == 0 ||
+                                  strcmp($3, "append") == 0 ||
+                                  strcmp($3, "read") == 0 ||
+                                  strcmp($3, "print") == 0 ||
+                                  strcmp($3, "create") == 0 ||
+                                  strcmp($3, "comprimento") == 0);
+
+            if (nome_reservado) {
+                erro_semantico(yylineno, "Nao e permitido declarar subrotina com o nome reservado '%s'.", $3);
+            }
 
             Tipo ret = parse_tipo_string($2);
             char *ret_c = tipo_para_c(ret);
@@ -374,7 +390,9 @@ subrotina
             depth++;
 
             /* Registra a funcao no escopo global com os tipos e flags is_ref */
-            inserir_funcao_ref($3, ret, $5->count, $5->tipos, $5->is_ref, yylineno);
+            if (!nome_reservado) {
+                inserir_funcao_ref($3, ret, $5->count, $5->tipos, $5->is_ref, yylineno);
+            }
 
             /* Abre o escopo local e insere os parametros marcando quais sao 'ref' */
             entrar_escopo();
@@ -405,6 +423,12 @@ subrotina
 tipo_opt
     : tipo         { $$ = $1; }
     | /* vazio */  { $$ = strdup(""); }
+    ;
+
+nome_subrotina
+    : ID    { $$ = $1; }
+    | PRINT { $$ = strdup("print"); }
+    | READ  { $$ = strdup("read"); }
     ;
 
 parametros_opt
@@ -531,7 +555,12 @@ comando
                 depth++;
                 emit_c("%s _tpc_t = %s;", swap_tipo, swap_a);
                 emit_c("%s = %s;", swap_a, swap_b);
-                emit_c("%s = _tpc_t;", swap_b);              
+                emit_c("%s = _tpc_t;", swap_b);
+                if (swap_len_a && swap_len_b) {
+                    emit_c("int _tpc_len = %s;", swap_len_a);
+                    emit_c("%s = %s;", swap_len_a, swap_len_b);
+                    emit_c("%s = _tpc_len;", swap_len_b);
+                }
                 depth--;
                 emit_c("}");
             } else if (append_txt && strcmp($1.texto, append_txt) == 0) {
@@ -1094,10 +1123,20 @@ chamadafuncao
                     const char *a = $3->c_itens[0], *b = $3->c_itens[1];
                     $$.texto = fmt("swap(%s, %s)", a, b);
                     free(swap_txt); free(swap_a); free(swap_b); free(swap_tipo);
-                    swap_txt  = strdup($$.texto);
-                    swap_a    = strdup(a);
-                    swap_b    = strdup(b);
-                    swap_tipo = tipo_para_c($3->tipos[0]);
+                    free(swap_len_a); free(swap_len_b);
+                    swap_txt   = strdup($$.texto);
+                    swap_a     = strdup(a);
+                    swap_b     = strdup(b);
+                    swap_tipo  = tipo_para_c($3->tipos[0]);
+                    if ($3->tipos[0].dimensao > 0 &&
+                        (eh_deref_ident(a) || (strchr(a, '(') == NULL && strchr(a, '[') == NULL)) &&
+                        (eh_deref_ident(b) || (strchr(b, '(') == NULL && strchr(b, '[') == NULL))) {
+                        swap_len_a = len_expr(a);
+                        swap_len_b = len_expr(b);
+                    } else {
+                        swap_len_a = NULL;
+                        swap_len_b = NULL;
+                    }
                 }
                 else {
                     $$.texto = strdup("");
@@ -1359,7 +1398,7 @@ exp_not
     ;
 
 exprelacional
-    : exparitmetica op_relacional exparitmetica
+    : exparitimetica op_relacional exparitimetica
         {
             $$.texto = fmt("%s %s %s", $1.texto, $2, $3.texto);
             $$.is_ref = 0;
@@ -1373,7 +1412,7 @@ exprelacional
             }
             free($1.texto); free($2); free($3.texto);
         }
-    | exparitmetica { $$ = $1; }
+    | exparitimetica { $$ = $1; }
     ;
 
 op_relacional
@@ -1385,15 +1424,15 @@ op_relacional
     | NEQ  { $$ = strdup("!="); }
     ;
 
-exparitmetica
-    : exparitmetica PLUS termo
+exparitimetica
+    : exparitimetica PLUS termo
         {
             $$.texto = fmt("%s + %s", $1.texto, $3.texto);
             $$.tipo = verificar_binario_aritmetico($1.tipo, $3.tipo, "+", yylineno);
             $$.is_ref = 0;
             free($1.texto); free($3.texto);
         }
-    | exparitmetica MINUS termo
+    | exparitimetica MINUS termo
         {
             $$.texto = fmt("%s - %s", $1.texto, $3.texto);
             $$.tipo = verificar_binario_aritmetico($1.tipo, $3.tipo, "-", yylineno);

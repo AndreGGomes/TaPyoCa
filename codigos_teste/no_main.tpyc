@@ -1,0 +1,11 @@
+sub ler_e_dobrar(ref int valor)
+    valor = read()
+    valor = valor * 2
+endsub
+
+sub trocar(ref int a, ref int b)
+    int aux = a
+    a = b
+    b = aux
+endsub
+

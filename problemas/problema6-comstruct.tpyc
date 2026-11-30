@@ -1,0 +1,113 @@
+struct No
+    int chave
+    ref No esquerda
+    ref No direita
+endstruct
+
+struct ItemFila
+    ref No no
+    int nivel
+    ref ItemFila prox
+endstruct
+
+sub inserir(ref No raiz, int valor)
+    ref No atual = raiz
+    bool inserido = false
+
+    while (inserido == false)
+        if (valor < atual.chave)
+            if (atual.esquerda == null)
+                ref No novo = create(No)
+                novo.chave = valor
+                atual.esquerda = novo
+                inserido = true
+            else
+                atual = atual.esquerda
+            endif
+        else
+            if (atual.direita == null)
+                ref No novo = create(No)
+                novo.chave = valor
+                atual.direita = novo
+                inserido = true
+            else
+                atual = atual.direita
+            endif
+        endif
+    endwhile
+endsub
+
+sub imprimir_nivel_a_nivel(ref No raiz)
+    if (raiz != null)
+        ref ItemFila inicio = create(ItemFila)
+        inicio.no = raiz
+        inicio.nivel = 0
+
+        ref ItemFila fim = inicio
+
+        while (inicio != null)
+            ref No atual = inicio.no
+            int nivel_atual = inicio.nivel
+
+            print("Nivel", nivel_atual, ":", atual.chave)
+
+            if (atual.esquerda != null)
+                ref ItemFila novo_esq = create(ItemFila)
+                novo_esq.no = atual.esquerda
+                novo_esq.nivel = nivel_atual + 1
+                fim.prox = novo_esq
+                fim = novo_esq
+            endif
+
+            if (atual.direita != null)
+                ref ItemFila novo_dir = create(ItemFila)
+                novo_dir.no = atual.direita
+                novo_dir.nivel = nivel_atual + 1
+                fim.prox = novo_dir
+                fim = novo_dir
+            endif
+
+            inicio = inicio.prox
+        endwhile
+    endif
+endsub
+
+main()
+    # A) Transformar uma sequencia de valores em uma arvore binaria de busca
+    int[] valores = [50, 30, 70, 20, 40, 60, 80]
+
+    ref No raiz = create(No)
+    raiz.chave = valores[0]
+
+    int i = 1
+    while (i < comprimento(valores))
+        inserir(ref raiz, valores[i])
+        i = i + 1
+    endwhile
+
+    # B) Encontrar a chave minima da arvore, indicando seu nivel
+    ref No atual_minimo = raiz
+    int nivel_minimo = 0
+
+    while (atual_minimo.esquerda != null)
+        atual_minimo = atual_minimo.esquerda
+        nivel_minimo = nivel_minimo + 1
+    endwhile
+
+    print("Chave minima:", atual_minimo.chave, "| Nivel:", nivel_minimo)
+
+    # C) Encontrar a chave maxima da arvore, indicando seu nivel
+    ref No atual_maximo = raiz
+    int nivel_maximo = 0
+
+    while (atual_maximo.direita != null)
+        atual_maximo = atual_maximo.direita
+        nivel_maximo = nivel_maximo + 1
+    endwhile
+
+    print("Chave maxima:", atual_maximo.chave, "| Nivel:", nivel_maximo)
+
+    # D) Imprimir a arvore de busca nivel a nivel
+    print("Arvore binaria de busca (nivel a nivel):")
+    imprimir_nivel_a_nivel(ref raiz)
+endmain
