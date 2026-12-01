@@ -169,6 +169,7 @@ static Tipo retorno_esperado;
 static int encontrou_return = 0;
 static StructDef *struct_atual = NULL;   /* struct sendo declarada no momento */
 static int num_mains = 0;                /* quantas funcoes 'main' foram declaradas */
+static int erro_sintatico = 0;           /* 1 se yyerror foi acionado durante o parse */
 
 /* Guarda a ultima chamada a swap para a trilha de depuracao mostrar "[swap] swap(a, b)"
    em vez do codigo C expandido. swap_c_txt = C gerado; swap_src_txt = texto original. */
@@ -257,7 +258,7 @@ static char *len_expr(const char *t) {
 programa
     : declaracoes_globais
         {
-            if (num_mains == 0) {
+            if (!erro_sintatico && num_mains == 0) {
                 erro_semantico(yylineno, "O programa nao possui a funcao 'main'.");
             }
             if (obter_qtd_erros_semanticos() == 0) {
@@ -278,6 +279,42 @@ declaracao
     : subrotina         {}
     | main_block        {}
     | declaracao_struct {}
+    | subrotina_sem_sub {}
+    ;
+
+subrotina_sem_sub
+    : tipo nome_subrotina LPAREN parametros_opt RPAREN
+        {
+            erro_semantico(yylineno, "Omissao da palavra-chave 'sub' na declaracao da subrotina '%s'.", $2);
+            entrar_escopo();
+            for (int i = 0; i < $4->count; i++) {
+                inserir_variavel_ref($4->nomes[i], $4->tipos[i], $4->is_ref[i], yylineno);
+                free($4->nomes[i]);
+            }
+            retorno_esperado = parse_tipo_string($1);
+            encontrou_return = 0;
+            free($1); free($2); free($4->texto); free($4->c_texto); free($4);
+        }
+      NEWLINE corpo_bloco ENDSUB NEWLINE
+        {
+            sair_escopo();
+        }
+    | ID LPAREN parametros_opt RPAREN
+        {
+            erro_semantico(yylineno, "Omissao da palavra-chave 'sub' na declaracao da subrotina '%s'.", $1);
+            entrar_escopo();
+            for (int i = 0; i < $3->count; i++) {
+                inserir_variavel_ref($3->nomes[i], $3->tipos[i], $3->is_ref[i], yylineno);
+                free($3->nomes[i]);
+            }
+            retorno_esperado = criar_tipo(TIPO_VOID, 0);
+            encontrou_return = 0;
+            free($1); free($3->texto); free($3->c_texto); free($3);
+        }
+      NEWLINE corpo_bloco ENDSUB NEWLINE
+        {
+            sair_escopo();
+        }
     ;
 
 /* ---------- structs ---------- */

@@ -1,0 +1,2886 @@
+Grammar
+
+    0 $accept: programa $end
+
+    1 programa: declaracoes_globais
+
+    2 declaracoes_globais: declaracoes_globais declaracao
+    3                    | declaracao
+
+    4 declaracao: subrotina
+    5           | main_block
+    6           | declaracao_struct
+    7           | subrotina_sem_sub
+
+    8 $@1: ε
+
+    9 subrotina_sem_sub: tipo nome_subrotina LPAREN parametros_opt RPAREN $@1 NEWLINE corpo_bloco ENDSUB NEWLINE
+
+   10 $@2: ε
+
+   11 subrotina_sem_sub: ID LPAREN parametros_opt RPAREN $@2 NEWLINE corpo_bloco ENDSUB NEWLINE
+
+   12 $@3: ε
+
+   13 declaracao_struct: STRUCT ID $@3 NEWLINE corpo_struct ENDSTRUCT NEWLINE
+
+   14 corpo_struct: INDENT campos DEDENT
+   15             | ε
+
+   16 campos: campos campo NEWLINE
+   17       | ε
+
+   18 campo: REF tipo ID
+   19      | tipo ID
+
+   20 $@4: ε
+
+   21 main_block: MAIN LPAREN RPAREN $@4 NEWLINE corpo_bloco ENDMAIN NEWLINE
+
+   22 $@5: ε
+
+   23 subrotina: SUB tipo_opt nome_subrotina LPAREN parametros_opt RPAREN $@5 NEWLINE corpo_bloco ENDSUB NEWLINE
+
+   24 tipo_opt: tipo
+   25         | ε
+
+   26 nome_subrotina: ID
+   27               | PRINT
+   28               | READ
+
+   29 parametros_opt: lista_parametros
+   30               | ε
+
+   31 lista_parametros: lista_parametros COMMA REF tipo ID
+   32                 | REF tipo ID
+   33                 | lista_parametros COMMA tipo ID
+   34                 | tipo ID
+
+   35 comandos: comandos comando NEWLINE
+   36         | ε
+
+   37 corpo_bloco: INDENT comandos DEDENT
+   38            | ε
+
+   39 comando: declaracaovar
+   40        | atribuicao
+   41        | comandoif
+   42        | comandowhile
+   43        | comandobreak
+   44        | chamadafuncao
+   45        | retorno
+   46        | comandoprint
+
+   47 comandoprint: PRINT LPAREN argumentos_opt RPAREN
+
+   48 declaracaovar: tipo ID ASSIGN READ LPAREN RPAREN
+   49              | tipo ID ASSIGN expressao
+   50              | tipo ID
+   51              | REF tipo ID ASSIGN REF l_value
+   52              | REF tipo ID ASSIGN expressao
+   53              | REF tipo ID
+
+   54 atribuicao: l_value ASSIGN READ LPAREN RPAREN
+   55           | l_value ASSIGN REF l_value
+   56           | l_value ASSIGN expressao
+
+   57 $@6: ε
+
+   58 comandowhile: WHILE LPAREN expressao RPAREN $@6 NEWLINE corpo_bloco ENDWHILE
+
+   59 $@7: ε
+
+   60 comandoif: IF LPAREN expressao RPAREN $@7 NEWLINE corpo_bloco cauda_if
+
+   61 cauda_if: ENDIF
+
+   62 $@8: ε
+
+   63 cauda_if: ELSE $@8 NEWLINE corpo_bloco ENDIF
+
+   64 comandobreak: BREAK
+
+   65 retorno: RETURN expressao
+
+   66 chamadafuncao: ID LPAREN TIPO_INEXISTENTE RPAREN
+   67              | ID LPAREN STRUCT_ID RPAREN
+   68              | ID LPAREN argumentos_opt RPAREN
+
+   69 argumentos_opt: lista_argumentos
+   70               | ε
+
+   71 lista_argumentos: lista_argumentos COMMA REF l_value
+   72                 | REF l_value
+   73                 | lista_argumentos COMMA expressao
+   74                 | expressao
+
+   75 tipo: INT
+   76     | REAL
+   77     | STRING
+   78     | BOOL
+   79     | STRUCT_ID
+   80     | TIPO_INEXISTENTE
+   81     | tipo LBRACKET RBRACKET
+
+   82 expressao: explogica
+
+   83 explogica: explogica OR exp_and
+   84          | exp_and
+
+   85 exp_and: exp_and AND exp_not
+   86        | exp_not
+
+   87 exp_not: NOT exp_not
+   88        | exprelacional
+
+   89 exprelacional: exparitimetica op_relacional exparitimetica
+   90              | exparitimetica
+
+   91 op_relacional: LT
+   92              | LEQ
+   93              | GT
+   94              | GEQ
+   95              | EQ
+   96              | NEQ
+
+   97 exparitimetica: exparitimetica PLUS termo
+   98               | exparitimetica MINUS termo
+   99               | termo
+
+  100 termo: termo MUL unario
+  101      | termo DIV unario
+  102      | unario
+
+  103 unario: MINUS unario
+  104       | PLUS unario
+  105       | potencia
+
+  106 potencia: fator POW unario
+  107         | fator
+
+  108 l_value: ID
+  109        | l_value LBRACKET expressao RBRACKET
+  110        | l_value DOT ID
+
+  111 fator: chamadafuncao
+  112      | l_value
+  113      | INT_NUM
+  114      | REAL_NUM
+  115      | STRING_LITERAL
+  116      | TRUE
+  117      | FALSE
+  118      | NULL_VAL
+  119      | arrayLiteral
+  120      | LPAREN expressao RPAREN
+
+  121 arrayLiteral: LBRACKET array_elements_opt RBRACKET
+
+  122 array_elements_opt: lista_argumentos
+  123                   | ε
+
+
+Terminals, with rules where they appear
+
+    $end (0) 0
+    error (256)
+    MAIN (258) 21
+    LPAREN (259) 9 11 21 23 47 48 54 58 60 66 67 68 120
+    RPAREN (260) 9 11 21 23 47 48 54 58 60 66 67 68 120
+    NEWLINE (261) 9 11 13 16 21 23 35 58 60 63
+    INDENT (262) 14 37
+    DEDENT (263) 14 37
+    ENDMAIN (264) 21
+    SUB (265) 23
+    ENDSUB (266) 9 11 23
+    COMMA (267) 31 33 71 73
+    ASSIGN (268) 48 49 51 52 54 55 56
+    RETURN (269) 65
+    IF (270) 60
+    ELSE (271) 63
+    ENDIF (272) 61 63
+    WHILE (273) 58
+    ENDWHILE (274) 58
+    INT (275) 75
+    LBRACKET (276) 81 109 121
+    RBRACKET (277) 81 109 121
+    STRING (278) 77
+    REAL (279) 76
+    BOOL (280) 78
+    TRUE (281) 116
+    FALSE (282) 117
+    NULL_VAL (283) 118
+    LT (284) 91
+    LEQ (285) 92
+    GT (286) 93
+    GEQ (287) 94
+    EQ (288) 95
+    NEQ (289) 96
+    AND (290) 85
+    OR (291) 83
+    NOT (292) 87
+    PLUS (293) 97 104
+    MINUS (294) 98 103
+    MUL (295) 100
+    DIV (296) 101
+    POW (297) 106
+    PRINT (298) 27 47
+    READ (299) 28 48 54
+    REF (300) 18 31 32 51 52 53 55 71 72
+    STRUCT (301) 13
+    ENDSTRUCT (302) 13
+    DOT (303) 110
+    BREAK (304) 64
+    INT_NUM <ival> (305) 113
+    REAL_NUM <fval> (306) 114
+    ID <sval> (307) 11 13 18 19 26 31 32 33 34 48 49 50 51 52 53 66 67 68 108 110
+    STRUCT_ID <sval> (308) 67 79
+    TIPO_INEXISTENTE <sval> (309) 66 80
+    STRING_LITERAL <sval> (310) 115
+
+
+Nonterminals, with rules where they appear
+
+    $accept (56)
+        on left: 0
+    programa (57)
+        on left: 1
+        on right: 0
+    declaracoes_globais (58)
+        on left: 2 3
+        on right: 1 2
+    declaracao (59)
+        on left: 4 5 6 7
+        on right: 2 3
+    subrotina_sem_sub (60)
+        on left: 9 11
+        on right: 7
+    $@1 (61)
+        on left: 8
+        on right: 9
+    $@2 (62)
+        on left: 10
+        on right: 11
+    declaracao_struct (63)
+        on left: 13
+        on right: 6
+    $@3 (64)
+        on left: 12
+        on right: 13
+    corpo_struct (65)
+        on left: 14 15
+        on right: 13
+    campos (66)
+        on left: 16 17
+        on right: 14 16
+    campo (67)
+        on left: 18 19
+        on right: 16
+    main_block (68)
+        on left: 21
+        on right: 5
+    $@4 (69)
+        on left: 20
+        on right: 21
+    subrotina (70)
+        on left: 23
+        on right: 4
+    $@5 (71)
+        on left: 22
+        on right: 23
+    tipo_opt <sval> (72)
+        on left: 24 25
+        on right: 23
+    nome_subrotina <sval> (73)
+        on left: 26 27 28
+        on right: 9 23
+    parametros_opt <plist> (74)
+        on left: 29 30
+        on right: 9 11 23
+    lista_parametros <plist> (75)
+        on left: 31 32 33 34
+        on right: 29 31 33
+    comandos (76)
+        on left: 35 36
+        on right: 35 37
+    corpo_bloco (77)
+        on left: 37 38
+        on right: 9 11 21 23 58 60 63
+    comando (78)
+        on left: 39 40 41 42 43 44 45 46
+        on right: 35
+    comandoprint (79)
+        on left: 47
+        on right: 46
+    declaracaovar (80)
+        on left: 48 49 50 51 52 53
+        on right: 39
+    atribuicao (81)
+        on left: 54 55 56
+        on right: 40
+    comandowhile (82)
+        on left: 58
+        on right: 42
+    $@6 (83)
+        on left: 57
+        on right: 58
+    comandoif (84)
+        on left: 60
+        on right: 41
+    $@7 (85)
+        on left: 59
+        on right: 60
+    cauda_if (86)
+        on left: 61 63
+        on right: 60
+    $@8 (87)
+        on left: 62
+        on right: 63
+    comandobreak (88)
+        on left: 64
+        on right: 43
+    retorno (89)
+        on left: 65
+        on right: 45
+    chamadafuncao <expr> (90)
+        on left: 66 67 68
+        on right: 44 111
+    argumentos_opt <alist> (91)
+        on left: 69 70
+        on right: 47 68
+    lista_argumentos <alist> (92)
+        on left: 71 72 73 74
+        on right: 69 71 73 122
+    tipo <sval> (93)
+        on left: 75 76 77 78 79 80 81
+        on right: 9 18 19 24 31 32 33 34 48 49 50 51 52 53 81
+    expressao <expr> (94)
+        on left: 82
+        on right: 49 52 56 58 60 65 73 74 109 120
+    explogica <expr> (95)
+        on left: 83 84
+        on right: 82 83
+    exp_and <expr> (96)
+        on left: 85 86
+        on right: 83 84 85
+    exp_not <expr> (97)
+        on left: 87 88
+        on right: 85 86 87
+    exprelacional <expr> (98)
+        on left: 89 90
+        on right: 88
+    op_relacional <sval> (99)
+        on left: 91 92 93 94 95 96
+        on right: 89
+    exparitimetica <expr> (100)
+        on left: 97 98 99
+        on right: 89 90 97 98
+    termo <expr> (101)
+        on left: 100 101 102
+        on right: 97 98 99 100 101
+    unario <expr> (102)
+        on left: 103 104 105
+        on right: 100 101 102 103 104 106
+    potencia <expr> (103)
+        on left: 106 107
+        on right: 105
+    l_value <expr> (104)
+        on left: 108 109 110
+        on right: 51 54 55 56 71 72 109 110 112
+    fator <expr> (105)
+        on left: 111 112 113 114 115 116 117 118 119 120
+        on right: 106 107
+    arrayLiteral <expr> (106)
+        on left: 121
+        on right: 119
+    array_elements_opt <alist> (107)
+        on left: 122 123
+        on right: 121
+
+
+State 0
+
+    0 $accept: • programa $end
+
+    MAIN              shift, and go to state 1
+    SUB               shift, and go to state 2
+    INT               shift, and go to state 3
+    STRING            shift, and go to state 4
+    REAL              shift, and go to state 5
+    BOOL              shift, and go to state 6
+    STRUCT            shift, and go to state 7
+    ID                shift, and go to state 8
+    STRUCT_ID         shift, and go to state 9
+    TIPO_INEXISTENTE  shift, and go to state 10
+
+    programa             go to state 11
+    declaracoes_globais  go to state 12
+    declaracao           go to state 13
+    subrotina_sem_sub    go to state 14
+    declaracao_struct    go to state 15
+    main_block           go to state 16
+    subrotina            go to state 17
+    tipo                 go to state 18
+
+
+State 1
+
+   21 main_block: MAIN • LPAREN RPAREN $@4 NEWLINE corpo_bloco ENDMAIN NEWLINE
+
+    LPAREN  shift, and go to state 19
+
+
+State 2
+
+   23 subrotina: SUB • tipo_opt nome_subrotina LPAREN parametros_opt RPAREN $@5 NEWLINE corpo_bloco ENDSUB NEWLINE
+
+    INT               shift, and go to state 3
+    STRING            shift, and go to state 4
+    REAL              shift, and go to state 5
+    BOOL              shift, and go to state 6
+    STRUCT_ID         shift, and go to state 9
+    TIPO_INEXISTENTE  shift, and go to state 10
+
+    $default  reduce using rule 25 (tipo_opt)
+
+    tipo_opt  go to state 20
+    tipo      go to state 21
+
+
+State 3
+
+   75 tipo: INT •
+
+    $default  reduce using rule 75 (tipo)
+
+
+State 4
+
+   77 tipo: STRING •
+
+    $default  reduce using rule 77 (tipo)
+
+
+State 5
+
+   76 tipo: REAL •
+
+    $default  reduce using rule 76 (tipo)
+
+
+State 6
+
+   78 tipo: BOOL •
+
+    $default  reduce using rule 78 (tipo)
+
+
+State 7
+
+   13 declaracao_struct: STRUCT • ID $@3 NEWLINE corpo_struct ENDSTRUCT NEWLINE
+
+    ID  shift, and go to state 22
+
+
+State 8
+
+   11 subrotina_sem_sub: ID • LPAREN parametros_opt RPAREN $@2 NEWLINE corpo_bloco ENDSUB NEWLINE
+
+    LPAREN  shift, and go to state 23
+
+
+State 9
+
+   79 tipo: STRUCT_ID •
+
+    $default  reduce using rule 79 (tipo)
+
+
+State 10
+
+   80 tipo: TIPO_INEXISTENTE •
+
+    $default  reduce using rule 80 (tipo)
+
+
+State 11
+
+    0 $accept: programa • $end
+
+    $end  shift, and go to state 24
+
+
+State 12
+
+    1 programa: declaracoes_globais •
+    2 declaracoes_globais: declaracoes_globais • declaracao
+
+    MAIN              shift, and go to state 1
+    SUB               shift, and go to state 2
+    INT               shift, and go to state 3
+    STRING            shift, and go to state 4
+    REAL              shift, and go to state 5
+    BOOL              shift, and go to state 6
+    STRUCT            shift, and go to state 7
+    ID                shift, and go to state 8
+    STRUCT_ID         shift, and go to state 9
+    TIPO_INEXISTENTE  shift, and go to state 10
+
+    $default  reduce using rule 1 (programa)
+
+    declaracao         go to state 25
+    subrotina_sem_sub  go to state 14
+    declaracao_struct  go to state 15
+    main_block         go to state 16
+    subrotina          go to state 17
+    tipo               go to state 18
+
+
+State 13
+
+    3 declaracoes_globais: declaracao •
+
+    $default  reduce using rule 3 (declaracoes_globais)
+
+
+State 14
+
+    7 declaracao: subrotina_sem_sub •
+
+    $default  reduce using rule 7 (declaracao)
+
+
+State 15
+
+    6 declaracao: declaracao_struct •
+
+    $default  reduce using rule 6 (declaracao)
+
+
+State 16
+
+    5 declaracao: main_block •
+
+    $default  reduce using rule 5 (declaracao)
+
+
+State 17
+
+    4 declaracao: subrotina •
+
+    $default  reduce using rule 4 (declaracao)
+
+
+State 18
+
+    9 subrotina_sem_sub: tipo • nome_subrotina LPAREN parametros_opt RPAREN $@1 NEWLINE corpo_bloco ENDSUB NEWLINE
+   81 tipo: tipo • LBRACKET RBRACKET
+
+    LBRACKET  shift, and go to state 26
+    PRINT     shift, and go to state 27
+    READ      shift, and go to state 28
+    ID        shift, and go to state 29
+
+    nome_subrotina  go to state 30
+
+
+State 19
+
+   21 main_block: MAIN LPAREN • RPAREN $@4 NEWLINE corpo_bloco ENDMAIN NEWLINE
+
+    RPAREN  shift, and go to state 31
+
+
+State 20
+
+   23 subrotina: SUB tipo_opt • nome_subrotina LPAREN parametros_opt RPAREN $@5 NEWLINE corpo_bloco ENDSUB NEWLINE
+
+    PRINT  shift, and go to state 27
+    READ   shift, and go to state 28
+    ID     shift, and go to state 29
+
+    nome_subrotina  go to state 32
+
+
+State 21
+
+   24 tipo_opt: tipo •
+   81 tipo: tipo • LBRACKET RBRACKET
+
+    LBRACKET  shift, and go to state 26
+
+    $default  reduce using rule 24 (tipo_opt)
+
+
+State 22
+
+   13 declaracao_struct: STRUCT ID • $@3 NEWLINE corpo_struct ENDSTRUCT NEWLINE
+
+    $default  reduce using rule 12 ($@3)
+
+    $@3  go to state 33
+
+
+State 23
+
+   11 subrotina_sem_sub: ID LPAREN • parametros_opt RPAREN $@2 NEWLINE corpo_bloco ENDSUB NEWLINE
+
+    INT               shift, and go to state 3
+    STRING            shift, and go to state 4
+    REAL              shift, and go to state 5
+    BOOL              shift, and go to state 6
+    REF               shift, and go to state 34
+    STRUCT_ID         shift, and go to state 9
+    TIPO_INEXISTENTE  shift, and go to state 10
+
+    $default  reduce using rule 30 (parametros_opt)
+
+    parametros_opt    go to state 35
+    lista_parametros  go to state 36
+    tipo              go to state 37
+
+
+State 24
+
+    0 $accept: programa $end •
+
+    $default  accept
+
+
+State 25
+
+    2 declaracoes_globais: declaracoes_globais declaracao •
+
+    $default  reduce using rule 2 (declaracoes_globais)
+
+
+State 26
+
+   81 tipo: tipo LBRACKET • RBRACKET
+
+    RBRACKET  shift, and go to state 38
+
+
+State 27
+
+   27 nome_subrotina: PRINT •
+
+    $default  reduce using rule 27 (nome_subrotina)
+
+
+State 28
+
+   28 nome_subrotina: READ •
+
+    $default  reduce using rule 28 (nome_subrotina)
+
+
+State 29
+
+   26 nome_subrotina: ID •
+
+    $default  reduce using rule 26 (nome_subrotina)
+
+
+State 30
+
+    9 subrotina_sem_sub: tipo nome_subrotina • LPAREN parametros_opt RPAREN $@1 NEWLINE corpo_bloco ENDSUB NEWLINE
+
+    LPAREN  shift, and go to state 39
+
+
+State 31
+
+   21 main_block: MAIN LPAREN RPAREN • $@4 NEWLINE corpo_bloco ENDMAIN NEWLINE
+
+    $default  reduce using rule 20 ($@4)
+
+    $@4  go to state 40
+
+
+State 32
+
+   23 subrotina: SUB tipo_opt nome_subrotina • LPAREN parametros_opt RPAREN $@5 NEWLINE corpo_bloco ENDSUB NEWLINE
+
+    LPAREN  shift, and go to state 41
+
+
+State 33
+
+   13 declaracao_struct: STRUCT ID $@3 • NEWLINE corpo_struct ENDSTRUCT NEWLINE
+
+    NEWLINE  shift, and go to state 42
+
+
+State 34
+
+   32 lista_parametros: REF • tipo ID
+
+    INT               shift, and go to state 3
+    STRING            shift, and go to state 4
+    REAL              shift, and go to state 5
+    BOOL              shift, and go to state 6
+    STRUCT_ID         shift, and go to state 9
+    TIPO_INEXISTENTE  shift, and go to state 10
+
+    tipo  go to state 43
+
+
+State 35
+
+   11 subrotina_sem_sub: ID LPAREN parametros_opt • RPAREN $@2 NEWLINE corpo_bloco ENDSUB NEWLINE
+
+    RPAREN  shift, and go to state 44
+
+
+State 36
+
+   29 parametros_opt: lista_parametros •
+   31 lista_parametros: lista_parametros • COMMA REF tipo ID
+   33                 | lista_parametros • COMMA tipo ID
+
+    COMMA  shift, and go to state 45
+
+    $default  reduce using rule 29 (parametros_opt)
+
+
+State 37
+
+   34 lista_parametros: tipo • ID
+   81 tipo: tipo • LBRACKET RBRACKET
+
+    LBRACKET  shift, and go to state 26
+    ID        shift, and go to state 46
+
+
+State 38
+
+   81 tipo: tipo LBRACKET RBRACKET •
+
+    $default  reduce using rule 81 (tipo)
+
+
+State 39
+
+    9 subrotina_sem_sub: tipo nome_subrotina LPAREN • parametros_opt RPAREN $@1 NEWLINE corpo_bloco ENDSUB NEWLINE
+
+    INT               shift, and go to state 3
+    STRING            shift, and go to state 4
+    REAL              shift, and go to state 5
+    BOOL              shift, and go to state 6
+    REF               shift, and go to state 34
+    STRUCT_ID         shift, and go to state 9
+    TIPO_INEXISTENTE  shift, and go to state 10
+
+    $default  reduce using rule 30 (parametros_opt)
+
+    parametros_opt    go to state 47
+    lista_parametros  go to state 36
+    tipo              go to state 37
+
+
+State 40
+
+   21 main_block: MAIN LPAREN RPAREN $@4 • NEWLINE corpo_bloco ENDMAIN NEWLINE
+
+    NEWLINE  shift, and go to state 48
+
+
+State 41
+
+   23 subrotina: SUB tipo_opt nome_subrotina LPAREN • parametros_opt RPAREN $@5 NEWLINE corpo_bloco ENDSUB NEWLINE
+
+    INT               shift, and go to state 3
+    STRING            shift, and go to state 4
+    REAL              shift, and go to state 5
+    BOOL              shift, and go to state 6
+    REF               shift, and go to state 34
+    STRUCT_ID         shift, and go to state 9
+    TIPO_INEXISTENTE  shift, and go to state 10
+
+    $default  reduce using rule 30 (parametros_opt)
+
+    parametros_opt    go to state 49
+    lista_parametros  go to state 36
+    tipo              go to state 37
+
+
+State 42
+
+   13 declaracao_struct: STRUCT ID $@3 NEWLINE • corpo_struct ENDSTRUCT NEWLINE
+
+    INDENT  shift, and go to state 50
+
+    $default  reduce using rule 15 (corpo_struct)
+
+    corpo_struct  go to state 51
+
+
+State 43
+
+   32 lista_parametros: REF tipo • ID
+   81 tipo: tipo • LBRACKET RBRACKET
+
+    LBRACKET  shift, and go to state 26
+    ID        shift, and go to state 52
+
+
+State 44
+
+   11 subrotina_sem_sub: ID LPAREN parametros_opt RPAREN • $@2 NEWLINE corpo_bloco ENDSUB NEWLINE
+
+    $default  reduce using rule 10 ($@2)
+
+    $@2  go to state 53
+
+
+State 45
+
+   31 lista_parametros: lista_parametros COMMA • REF tipo ID
+   33                 | lista_parametros COMMA • tipo ID
+
+    INT               shift, and go to state 3
+    STRING            shift, and go to state 4
+    REAL              shift, and go to state 5
+    BOOL              shift, and go to state 6
+    REF               shift, and go to state 54
+    STRUCT_ID         shift, and go to state 9
+    TIPO_INEXISTENTE  shift, and go to state 10
+
+    tipo  go to state 55
+
+
+State 46
+
+   34 lista_parametros: tipo ID •
+
+    $default  reduce using rule 34 (lista_parametros)
+
+
+State 47
+
+    9 subrotina_sem_sub: tipo nome_subrotina LPAREN parametros_opt • RPAREN $@1 NEWLINE corpo_bloco ENDSUB NEWLINE
+
+    RPAREN  shift, and go to state 56
+
+
+State 48
+
+   21 main_block: MAIN LPAREN RPAREN $@4 NEWLINE • corpo_bloco ENDMAIN NEWLINE
+
+    INDENT  shift, and go to state 57
+
+    $default  reduce using rule 38 (corpo_bloco)
+
+    corpo_bloco  go to state 58
+
+
+State 49
+
+   23 subrotina: SUB tipo_opt nome_subrotina LPAREN parametros_opt • RPAREN $@5 NEWLINE corpo_bloco ENDSUB NEWLINE
+
+    RPAREN  shift, and go to state 59
+
+
+State 50
+
+   14 corpo_struct: INDENT • campos DEDENT
+
+    $default  reduce using rule 17 (campos)
+
+    campos  go to state 60
+
+
+State 51
+
+   13 declaracao_struct: STRUCT ID $@3 NEWLINE corpo_struct • ENDSTRUCT NEWLINE
+
+    ENDSTRUCT  shift, and go to state 61
+
+
+State 52
+
+   32 lista_parametros: REF tipo ID •
+
+    $default  reduce using rule 32 (lista_parametros)
+
+
+State 53
+
+   11 subrotina_sem_sub: ID LPAREN parametros_opt RPAREN $@2 • NEWLINE corpo_bloco ENDSUB NEWLINE
+
+    NEWLINE  shift, and go to state 62
+
+
+State 54
+
+   31 lista_parametros: lista_parametros COMMA REF • tipo ID
+
+    INT               shift, and go to state 3
+    STRING            shift, and go to state 4
+    REAL              shift, and go to state 5
+    BOOL              shift, and go to state 6
+    STRUCT_ID         shift, and go to state 9
+    TIPO_INEXISTENTE  shift, and go to state 10
+
+    tipo  go to state 63
+
+
+State 55
+
+   33 lista_parametros: lista_parametros COMMA tipo • ID
+   81 tipo: tipo • LBRACKET RBRACKET
+
+    LBRACKET  shift, and go to state 26
+    ID        shift, and go to state 64
+
+
+State 56
+
+    9 subrotina_sem_sub: tipo nome_subrotina LPAREN parametros_opt RPAREN • $@1 NEWLINE corpo_bloco ENDSUB NEWLINE
+
+    $default  reduce using rule 8 ($@1)
+
+    $@1  go to state 65
+
+
+State 57
+
+   37 corpo_bloco: INDENT • comandos DEDENT
+
+    $default  reduce using rule 36 (comandos)
+
+    comandos  go to state 66
+
+
+State 58
+
+   21 main_block: MAIN LPAREN RPAREN $@4 NEWLINE corpo_bloco • ENDMAIN NEWLINE
+
+    ENDMAIN  shift, and go to state 67
+
+
+State 59
+
+   23 subrotina: SUB tipo_opt nome_subrotina LPAREN parametros_opt RPAREN • $@5 NEWLINE corpo_bloco ENDSUB NEWLINE
+
+    $default  reduce using rule 22 ($@5)
+
+    $@5  go to state 68
+
+
+State 60
+
+   14 corpo_struct: INDENT campos • DEDENT
+   16 campos: campos • campo NEWLINE
+
+    DEDENT            shift, and go to state 69
+    INT               shift, and go to state 3
+    STRING            shift, and go to state 4
+    REAL              shift, and go to state 5
+    BOOL              shift, and go to state 6
+    REF               shift, and go to state 70
+    STRUCT_ID         shift, and go to state 9
+    TIPO_INEXISTENTE  shift, and go to state 10
+
+    campo  go to state 71
+    tipo   go to state 72
+
+
+State 61
+
+   13 declaracao_struct: STRUCT ID $@3 NEWLINE corpo_struct ENDSTRUCT • NEWLINE
+
+    NEWLINE  shift, and go to state 73
+
+
+State 62
+
+   11 subrotina_sem_sub: ID LPAREN parametros_opt RPAREN $@2 NEWLINE • corpo_bloco ENDSUB NEWLINE
+
+    INDENT  shift, and go to state 57
+
+    $default  reduce using rule 38 (corpo_bloco)
+
+    corpo_bloco  go to state 74
+
+
+State 63
+
+   31 lista_parametros: lista_parametros COMMA REF tipo • ID
+   81 tipo: tipo • LBRACKET RBRACKET
+
+    LBRACKET  shift, and go to state 26
+    ID        shift, and go to state 75
+
+
+State 64
+
+   33 lista_parametros: lista_parametros COMMA tipo ID •
+
+    $default  reduce using rule 33 (lista_parametros)
+
+
+State 65
+
+    9 subrotina_sem_sub: tipo nome_subrotina LPAREN parametros_opt RPAREN $@1 • NEWLINE corpo_bloco ENDSUB NEWLINE
+
+    NEWLINE  shift, and go to state 76
+
+
+State 66
+
+   35 comandos: comandos • comando NEWLINE
+   37 corpo_bloco: INDENT comandos • DEDENT
+
+    DEDENT            shift, and go to state 77
+    RETURN            shift, and go to state 78
+    IF                shift, and go to state 79
+    WHILE             shift, and go to state 80
+    INT               shift, and go to state 3
+    STRING            shift, and go to state 4
+    REAL              shift, and go to state 5
+    BOOL              shift, and go to state 6
+    PRINT             shift, and go to state 81
+    REF               shift, and go to state 82
+    BREAK             shift, and go to state 83
+    ID                shift, and go to state 84
+    STRUCT_ID         shift, and go to state 9
+    TIPO_INEXISTENTE  shift, and go to state 10
+
+    comando        go to state 85
+    comandoprint   go to state 86
+    declaracaovar  go to state 87
+    atribuicao     go to state 88
+    comandowhile   go to state 89
+    comandoif      go to state 90
+    comandobreak   go to state 91
+    retorno        go to state 92
+    chamadafuncao  go to state 93
+    tipo           go to state 94
+    l_value        go to state 95
+
+
+State 67
+
+   21 main_block: MAIN LPAREN RPAREN $@4 NEWLINE corpo_bloco ENDMAIN • NEWLINE
+
+    NEWLINE  shift, and go to state 96
+
+
+State 68
+
+   23 subrotina: SUB tipo_opt nome_subrotina LPAREN parametros_opt RPAREN $@5 • NEWLINE corpo_bloco ENDSUB NEWLINE
+
+    NEWLINE  shift, and go to state 97
+
+
+State 69
+
+   14 corpo_struct: INDENT campos DEDENT •
+
+    $default  reduce using rule 14 (corpo_struct)
+
+
+State 70
+
+   18 campo: REF • tipo ID
+
+    INT               shift, and go to state 3
+    STRING            shift, and go to state 4
+    REAL              shift, and go to state 5
+    BOOL              shift, and go to state 6
+    STRUCT_ID         shift, and go to state 9
+    TIPO_INEXISTENTE  shift, and go to state 10
+
+    tipo  go to state 98
+
+
+State 71
+
+   16 campos: campos campo • NEWLINE
+
+    NEWLINE  shift, and go to state 99
+
+
+State 72
+
+   19 campo: tipo • ID
+   81 tipo: tipo • LBRACKET RBRACKET
+
+    LBRACKET  shift, and go to state 26
+    ID        shift, and go to state 100
+
+
+State 73
+
+   13 declaracao_struct: STRUCT ID $@3 NEWLINE corpo_struct ENDSTRUCT NEWLINE •
+
+    $default  reduce using rule 13 (declaracao_struct)
+
+
+State 74
+
+   11 subrotina_sem_sub: ID LPAREN parametros_opt RPAREN $@2 NEWLINE corpo_bloco • ENDSUB NEWLINE
+
+    ENDSUB  shift, and go to state 101
+
+
+State 75
+
+   31 lista_parametros: lista_parametros COMMA REF tipo ID •
+
+    $default  reduce using rule 31 (lista_parametros)
+
+
+State 76
+
+    9 subrotina_sem_sub: tipo nome_subrotina LPAREN parametros_opt RPAREN $@1 NEWLINE • corpo_bloco ENDSUB NEWLINE
+
+    INDENT  shift, and go to state 57
+
+    $default  reduce using rule 38 (corpo_bloco)
+
+    corpo_bloco  go to state 102
+
+
+State 77
+
+   37 corpo_bloco: INDENT comandos DEDENT •
+
+    $default  reduce using rule 37 (corpo_bloco)
+
+
+State 78
+
+   65 retorno: RETURN • expressao
+
+    LPAREN          shift, and go to state 103
+    LBRACKET        shift, and go to state 104
+    TRUE            shift, and go to state 105
+    FALSE           shift, and go to state 106
+    NULL_VAL        shift, and go to state 107
+    NOT             shift, and go to state 108
+    PLUS            shift, and go to state 109
+    MINUS           shift, and go to state 110
+    INT_NUM         shift, and go to state 111
+    REAL_NUM        shift, and go to state 112
+    ID              shift, and go to state 84
+    STRING_LITERAL  shift, and go to state 113
+
+    chamadafuncao   go to state 114
+    expressao       go to state 115
+    explogica       go to state 116
+    exp_and         go to state 117
+    exp_not         go to state 118
+    exprelacional   go to state 119
+    exparitimetica  go to state 120
+    termo           go to state 121
+    unario          go to state 122
+    potencia        go to state 123
+    l_value         go to state 124
+    fator           go to state 125
+    arrayLiteral    go to state 126
+
+
+State 79
+
+   60 comandoif: IF • LPAREN expressao RPAREN $@7 NEWLINE corpo_bloco cauda_if
+
+    LPAREN  shift, and go to state 127
+
+
+State 80
+
+   58 comandowhile: WHILE • LPAREN expressao RPAREN $@6 NEWLINE corpo_bloco ENDWHILE
+
+    LPAREN  shift, and go to state 128
+
+
+State 81
+
+   47 comandoprint: PRINT • LPAREN argumentos_opt RPAREN
+
+    LPAREN  shift, and go to state 129
+
+
+State 82
+
+   51 declaracaovar: REF • tipo ID ASSIGN REF l_value
+   52              | REF • tipo ID ASSIGN expressao
+   53              | REF • tipo ID
+
+    INT               shift, and go to state 3
+    STRING            shift, and go to state 4
+    REAL              shift, and go to state 5
+    BOOL              shift, and go to state 6
+    STRUCT_ID         shift, and go to state 9
+    TIPO_INEXISTENTE  shift, and go to state 10
+
+    tipo  go to state 130
+
+
+State 83
+
+   64 comandobreak: BREAK •
+
+    $default  reduce using rule 64 (comandobreak)
+
+
+State 84
+
+   66 chamadafuncao: ID • LPAREN TIPO_INEXISTENTE RPAREN
+   67              | ID • LPAREN STRUCT_ID RPAREN
+   68              | ID • LPAREN argumentos_opt RPAREN
+  108 l_value: ID •
+
+    LPAREN  shift, and go to state 131
+
+    $default  reduce using rule 108 (l_value)
+
+
+State 85
+
+   35 comandos: comandos comando • NEWLINE
+
+    NEWLINE  shift, and go to state 132
+
+
+State 86
+
+   46 comando: comandoprint •
+
+    $default  reduce using rule 46 (comando)
+
+
+State 87
+
+   39 comando: declaracaovar •
+
+    $default  reduce using rule 39 (comando)
+
+
+State 88
+
+   40 comando: atribuicao •
+
+    $default  reduce using rule 40 (comando)
+
+
+State 89
+
+   42 comando: comandowhile •
+
+    $default  reduce using rule 42 (comando)
+
+
+State 90
+
+   41 comando: comandoif •
+
+    $default  reduce using rule 41 (comando)
+
+
+State 91
+
+   43 comando: comandobreak •
+
+    $default  reduce using rule 43 (comando)
+
+
+State 92
+
+   45 comando: retorno •
+
+    $default  reduce using rule 45 (comando)
+
+
+State 93
+
+   44 comando: chamadafuncao •
+
+    $default  reduce using rule 44 (comando)
+
+
+State 94
+
+   48 declaracaovar: tipo • ID ASSIGN READ LPAREN RPAREN
+   49              | tipo • ID ASSIGN expressao
+   50              | tipo • ID
+   81 tipo: tipo • LBRACKET RBRACKET
+
+    LBRACKET  shift, and go to state 26
+    ID        shift, and go to state 133
+
+
+State 95
+
+   54 atribuicao: l_value • ASSIGN READ LPAREN RPAREN
+   55           | l_value • ASSIGN REF l_value
+   56           | l_value • ASSIGN expressao
+  109 l_value: l_value • LBRACKET expressao RBRACKET
+  110        | l_value • DOT ID
+
+    ASSIGN    shift, and go to state 134
+    LBRACKET  shift, and go to state 135
+    DOT       shift, and go to state 136
+
+
+State 96
+
+   21 main_block: MAIN LPAREN RPAREN $@4 NEWLINE corpo_bloco ENDMAIN NEWLINE •
+
+    $default  reduce using rule 21 (main_block)
+
+
+State 97
+
+   23 subrotina: SUB tipo_opt nome_subrotina LPAREN parametros_opt RPAREN $@5 NEWLINE • corpo_bloco ENDSUB NEWLINE
+
+    INDENT  shift, and go to state 57
+
+    $default  reduce using rule 38 (corpo_bloco)
+
+    corpo_bloco  go to state 137
+
+
+State 98
+
+   18 campo: REF tipo • ID
+   81 tipo: tipo • LBRACKET RBRACKET
+
+    LBRACKET  shift, and go to state 26
+    ID        shift, and go to state 138
+
+
+State 99
+
+   16 campos: campos campo NEWLINE •
+
+    $default  reduce using rule 16 (campos)
+
+
+State 100
+
+   19 campo: tipo ID •
+
+    $default  reduce using rule 19 (campo)
+
+
+State 101
+
+   11 subrotina_sem_sub: ID LPAREN parametros_opt RPAREN $@2 NEWLINE corpo_bloco ENDSUB • NEWLINE
+
+    NEWLINE  shift, and go to state 139
+
+
+State 102
+
+    9 subrotina_sem_sub: tipo nome_subrotina LPAREN parametros_opt RPAREN $@1 NEWLINE corpo_bloco • ENDSUB NEWLINE
+
+    ENDSUB  shift, and go to state 140
+
+
+State 103
+
+  120 fator: LPAREN • expressao RPAREN
+
+    LPAREN          shift, and go to state 103
+    LBRACKET        shift, and go to state 104
+    TRUE            shift, and go to state 105
+    FALSE           shift, and go to state 106
+    NULL_VAL        shift, and go to state 107
+    NOT             shift, and go to state 108
+    PLUS            shift, and go to state 109
+    MINUS           shift, and go to state 110
+    INT_NUM         shift, and go to state 111
+    REAL_NUM        shift, and go to state 112
+    ID              shift, and go to state 84
+    STRING_LITERAL  shift, and go to state 113
+
+    chamadafuncao   go to state 114
+    expressao       go to state 141
+    explogica       go to state 116
+    exp_and         go to state 117
+    exp_not         go to state 118
+    exprelacional   go to state 119
+    exparitimetica  go to state 120
+    termo           go to state 121
+    unario          go to state 122
+    potencia        go to state 123
+    l_value         go to state 124
+    fator           go to state 125
+    arrayLiteral    go to state 126
+
+
+State 104
+
+  121 arrayLiteral: LBRACKET • array_elements_opt RBRACKET
+
+    LPAREN          shift, and go to state 103
+    LBRACKET        shift, and go to state 104
+    TRUE            shift, and go to state 105
+    FALSE           shift, and go to state 106
+    NULL_VAL        shift, and go to state 107
+    NOT             shift, and go to state 108
+    PLUS            shift, and go to state 109
+    MINUS           shift, and go to state 110
+    REF             shift, and go to state 142
+    INT_NUM         shift, and go to state 111
+    REAL_NUM        shift, and go to state 112
+    ID              shift, and go to state 84
+    STRING_LITERAL  shift, and go to state 113
+
+    $default  reduce using rule 123 (array_elements_opt)
+
+    chamadafuncao       go to state 114
+    lista_argumentos    go to state 143
+    expressao           go to state 144
+    explogica           go to state 116
+    exp_and             go to state 117
+    exp_not             go to state 118
+    exprelacional       go to state 119
+    exparitimetica      go to state 120
+    termo               go to state 121
+    unario              go to state 122
+    potencia            go to state 123
+    l_value             go to state 124
+    fator               go to state 125
+    arrayLiteral        go to state 126
+    array_elements_opt  go to state 145
+
+
+State 105
+
+  116 fator: TRUE •
+
+    $default  reduce using rule 116 (fator)
+
+
+State 106
+
+  117 fator: FALSE •
+
+    $default  reduce using rule 117 (fator)
+
+
+State 107
+
+  118 fator: NULL_VAL •
+
+    $default  reduce using rule 118 (fator)
+
+
+State 108
+
+   87 exp_not: NOT • exp_not
+
+    LPAREN          shift, and go to state 103
+    LBRACKET        shift, and go to state 104
+    TRUE            shift, and go to state 105
+    FALSE           shift, and go to state 106
+    NULL_VAL        shift, and go to state 107
+    NOT             shift, and go to state 108
+    PLUS            shift, and go to state 109
+    MINUS           shift, and go to state 110
+    INT_NUM         shift, and go to state 111
+    REAL_NUM        shift, and go to state 112
+    ID              shift, and go to state 84
+    STRING_LITERAL  shift, and go to state 113
+
+    chamadafuncao   go to state 114
+    exp_not         go to state 146
+    exprelacional   go to state 119
+    exparitimetica  go to state 120
+    termo           go to state 121
+    unario          go to state 122
+    potencia        go to state 123
+    l_value         go to state 124
+    fator           go to state 125
+    arrayLiteral    go to state 126
+
+
+State 109
+
+  104 unario: PLUS • unario
+
+    LPAREN          shift, and go to state 103
+    LBRACKET        shift, and go to state 104
+    TRUE            shift, and go to state 105
+    FALSE           shift, and go to state 106
+    NULL_VAL        shift, and go to state 107
+    PLUS            shift, and go to state 109
+    MINUS           shift, and go to state 110
+    INT_NUM         shift, and go to state 111
+    REAL_NUM        shift, and go to state 112
+    ID              shift, and go to state 84
+    STRING_LITERAL  shift, and go to state 113
+
+    chamadafuncao  go to state 114
+    unario         go to state 147
+    potencia       go to state 123
+    l_value        go to state 124
+    fator          go to state 125
+    arrayLiteral   go to state 126
+
+
+State 110
+
+  103 unario: MINUS • unario
+
+    LPAREN          shift, and go to state 103
+    LBRACKET        shift, and go to state 104
+    TRUE            shift, and go to state 105
+    FALSE           shift, and go to state 106
+    NULL_VAL        shift, and go to state 107
+    PLUS            shift, and go to state 109
+    MINUS           shift, and go to state 110
+    INT_NUM         shift, and go to state 111
+    REAL_NUM        shift, and go to state 112
+    ID              shift, and go to state 84
+    STRING_LITERAL  shift, and go to state 113
+
+    chamadafuncao  go to state 114
+    unario         go to state 148
+    potencia       go to state 123
+    l_value        go to state 124
+    fator          go to state 125
+    arrayLiteral   go to state 126
+
+
+State 111
+
+  113 fator: INT_NUM •
+
+    $default  reduce using rule 113 (fator)
+
+
+State 112
+
+  114 fator: REAL_NUM •
+
+    $default  reduce using rule 114 (fator)
+
+
+State 113
+
+  115 fator: STRING_LITERAL •
+
+    $default  reduce using rule 115 (fator)
+
+
+State 114
+
+  111 fator: chamadafuncao •
+
+    $default  reduce using rule 111 (fator)
+
+
+State 115
+
+   65 retorno: RETURN expressao •
+
+    $default  reduce using rule 65 (retorno)
+
+
+State 116
+
+   82 expressao: explogica •
+   83 explogica: explogica • OR exp_and
+
+    OR  shift, and go to state 149
+
+    $default  reduce using rule 82 (expressao)
+
+
+State 117
+
+   84 explogica: exp_and •
+   85 exp_and: exp_and • AND exp_not
+
+    AND  shift, and go to state 150
+
+    $default  reduce using rule 84 (explogica)
+
+
+State 118
+
+   86 exp_and: exp_not •
+
+    $default  reduce using rule 86 (exp_and)
+
+
+State 119
+
+   88 exp_not: exprelacional •
+
+    $default  reduce using rule 88 (exp_not)
+
+
+State 120
+
+   89 exprelacional: exparitimetica • op_relacional exparitimetica
+   90              | exparitimetica •
+   97 exparitimetica: exparitimetica • PLUS termo
+   98               | exparitimetica • MINUS termo
+
+    LT     shift, and go to state 151
+    LEQ    shift, and go to state 152
+    GT     shift, and go to state 153
+    GEQ    shift, and go to state 154
+    EQ     shift, and go to state 155
+    NEQ    shift, and go to state 156
+    PLUS   shift, and go to state 157
+    MINUS  shift, and go to state 158
+
+    $default  reduce using rule 90 (exprelacional)
+
+    op_relacional  go to state 159
+
+
+State 121
+
+   99 exparitimetica: termo •
+  100 termo: termo • MUL unario
+  101      | termo • DIV unario
+
+    MUL  shift, and go to state 160
+    DIV  shift, and go to state 161
+
+    $default  reduce using rule 99 (exparitimetica)
+
+
+State 122
+
+  102 termo: unario •
+
+    $default  reduce using rule 102 (termo)
+
+
+State 123
+
+  105 unario: potencia •
+
+    $default  reduce using rule 105 (unario)
+
+
+State 124
+
+  109 l_value: l_value • LBRACKET expressao RBRACKET
+  110        | l_value • DOT ID
+  112 fator: l_value •
+
+    LBRACKET  shift, and go to state 135
+    DOT       shift, and go to state 136
+
+    $default  reduce using rule 112 (fator)
+
+
+State 125
+
+  106 potencia: fator • POW unario
+  107         | fator •
+
+    POW  shift, and go to state 162
+
+    $default  reduce using rule 107 (potencia)
+
+
+State 126
+
+  119 fator: arrayLiteral •
+
+    $default  reduce using rule 119 (fator)
+
+
+State 127
+
+   60 comandoif: IF LPAREN • expressao RPAREN $@7 NEWLINE corpo_bloco cauda_if
+
+    LPAREN          shift, and go to state 103
+    LBRACKET        shift, and go to state 104
+    TRUE            shift, and go to state 105
+    FALSE           shift, and go to state 106
+    NULL_VAL        shift, and go to state 107
+    NOT             shift, and go to state 108
+    PLUS            shift, and go to state 109
+    MINUS           shift, and go to state 110
+    INT_NUM         shift, and go to state 111
+    REAL_NUM        shift, and go to state 112
+    ID              shift, and go to state 84
+    STRING_LITERAL  shift, and go to state 113
+
+    chamadafuncao   go to state 114
+    expressao       go to state 163
+    explogica       go to state 116
+    exp_and         go to state 117
+    exp_not         go to state 118
+    exprelacional   go to state 119
+    exparitimetica  go to state 120
+    termo           go to state 121
+    unario          go to state 122
+    potencia        go to state 123
+    l_value         go to state 124
+    fator           go to state 125
+    arrayLiteral    go to state 126
+
+
+State 128
+
+   58 comandowhile: WHILE LPAREN • expressao RPAREN $@6 NEWLINE corpo_bloco ENDWHILE
+
+    LPAREN          shift, and go to state 103
+    LBRACKET        shift, and go to state 104
+    TRUE            shift, and go to state 105
+    FALSE           shift, and go to state 106
+    NULL_VAL        shift, and go to state 107
+    NOT             shift, and go to state 108
+    PLUS            shift, and go to state 109
+    MINUS           shift, and go to state 110
+    INT_NUM         shift, and go to state 111
+    REAL_NUM        shift, and go to state 112
+    ID              shift, and go to state 84
+    STRING_LITERAL  shift, and go to state 113
+
+    chamadafuncao   go to state 114
+    expressao       go to state 164
+    explogica       go to state 116
+    exp_and         go to state 117
+    exp_not         go to state 118
+    exprelacional   go to state 119
+    exparitimetica  go to state 120
+    termo           go to state 121
+    unario          go to state 122
+    potencia        go to state 123
+    l_value         go to state 124
+    fator           go to state 125
+    arrayLiteral    go to state 126
+
+
+State 129
+
+   47 comandoprint: PRINT LPAREN • argumentos_opt RPAREN
+
+    LPAREN          shift, and go to state 103
+    LBRACKET        shift, and go to state 104
+    TRUE            shift, and go to state 105
+    FALSE           shift, and go to state 106
+    NULL_VAL        shift, and go to state 107
+    NOT             shift, and go to state 108
+    PLUS            shift, and go to state 109
+    MINUS           shift, and go to state 110
+    REF             shift, and go to state 142
+    INT_NUM         shift, and go to state 111
+    REAL_NUM        shift, and go to state 112
+    ID              shift, and go to state 84
+    STRING_LITERAL  shift, and go to state 113
+
+    $default  reduce using rule 70 (argumentos_opt)
+
+    chamadafuncao     go to state 114
+    argumentos_opt    go to state 165
+    lista_argumentos  go to state 166
+    expressao         go to state 144
+    explogica         go to state 116
+    exp_and           go to state 117
+    exp_not           go to state 118
+    exprelacional     go to state 119
+    exparitimetica    go to state 120
+    termo             go to state 121
+    unario            go to state 122
+    potencia          go to state 123
+    l_value           go to state 124
+    fator             go to state 125
+    arrayLiteral      go to state 126
+
+
+State 130
+
+   51 declaracaovar: REF tipo • ID ASSIGN REF l_value
+   52              | REF tipo • ID ASSIGN expressao
+   53              | REF tipo • ID
+   81 tipo: tipo • LBRACKET RBRACKET
+
+    LBRACKET  shift, and go to state 26
+    ID        shift, and go to state 167
+
+
+State 131
+
+   66 chamadafuncao: ID LPAREN • TIPO_INEXISTENTE RPAREN
+   67              | ID LPAREN • STRUCT_ID RPAREN
+   68              | ID LPAREN • argumentos_opt RPAREN
+
+    LPAREN            shift, and go to state 103
+    LBRACKET          shift, and go to state 104
+    TRUE              shift, and go to state 105
+    FALSE             shift, and go to state 106
+    NULL_VAL          shift, and go to state 107
+    NOT               shift, and go to state 108
+    PLUS              shift, and go to state 109
+    MINUS             shift, and go to state 110
+    REF               shift, and go to state 142
+    INT_NUM           shift, and go to state 111
+    REAL_NUM          shift, and go to state 112
+    ID                shift, and go to state 84
+    STRUCT_ID         shift, and go to state 168
+    TIPO_INEXISTENTE  shift, and go to state 169
+    STRING_LITERAL    shift, and go to state 113
+
+    $default  reduce using rule 70 (argumentos_opt)
+
+    chamadafuncao     go to state 114
+    argumentos_opt    go to state 170
+    lista_argumentos  go to state 166
+    expressao         go to state 144
+    explogica         go to state 116
+    exp_and           go to state 117
+    exp_not           go to state 118
+    exprelacional     go to state 119
+    exparitimetica    go to state 120
+    termo             go to state 121
+    unario            go to state 122
+    potencia          go to state 123
+    l_value           go to state 124
+    fator             go to state 125
+    arrayLiteral      go to state 126
+
+
+State 132
+
+   35 comandos: comandos comando NEWLINE •
+
+    $default  reduce using rule 35 (comandos)
+
+
+State 133
+
+   48 declaracaovar: tipo ID • ASSIGN READ LPAREN RPAREN
+   49              | tipo ID • ASSIGN expressao
+   50              | tipo ID •
+
+    ASSIGN  shift, and go to state 171
+
+    $default  reduce using rule 50 (declaracaovar)
+
+
+State 134
+
+   54 atribuicao: l_value ASSIGN • READ LPAREN RPAREN
+   55           | l_value ASSIGN • REF l_value
+   56           | l_value ASSIGN • expressao
+
+    LPAREN          shift, and go to state 103
+    LBRACKET        shift, and go to state 104
+    TRUE            shift, and go to state 105
+    FALSE           shift, and go to state 106
+    NULL_VAL        shift, and go to state 107
+    NOT             shift, and go to state 108
+    PLUS            shift, and go to state 109
+    MINUS           shift, and go to state 110
+    READ            shift, and go to state 172
+    REF             shift, and go to state 173
+    INT_NUM         shift, and go to state 111
+    REAL_NUM        shift, and go to state 112
+    ID              shift, and go to state 84
+    STRING_LITERAL  shift, and go to state 113
+
+    chamadafuncao   go to state 114
+    expressao       go to state 174
+    explogica       go to state 116
+    exp_and         go to state 117
+    exp_not         go to state 118
+    exprelacional   go to state 119
+    exparitimetica  go to state 120
+    termo           go to state 121
+    unario          go to state 122
+    potencia        go to state 123
+    l_value         go to state 124
+    fator           go to state 125
+    arrayLiteral    go to state 126
+
+
+State 135
+
+  109 l_value: l_value LBRACKET • expressao RBRACKET
+
+    LPAREN          shift, and go to state 103
+    LBRACKET        shift, and go to state 104
+    TRUE            shift, and go to state 105
+    FALSE           shift, and go to state 106
+    NULL_VAL        shift, and go to state 107
+    NOT             shift, and go to state 108
+    PLUS            shift, and go to state 109
+    MINUS           shift, and go to state 110
+    INT_NUM         shift, and go to state 111
+    REAL_NUM        shift, and go to state 112
+    ID              shift, and go to state 84
+    STRING_LITERAL  shift, and go to state 113
+
+    chamadafuncao   go to state 114
+    expressao       go to state 175
+    explogica       go to state 116
+    exp_and         go to state 117
+    exp_not         go to state 118
+    exprelacional   go to state 119
+    exparitimetica  go to state 120
+    termo           go to state 121
+    unario          go to state 122
+    potencia        go to state 123
+    l_value         go to state 124
+    fator           go to state 125
+    arrayLiteral    go to state 126
+
+
+State 136
+
+  110 l_value: l_value DOT • ID
+
+    ID  shift, and go to state 176
+
+
+State 137
+
+   23 subrotina: SUB tipo_opt nome_subrotina LPAREN parametros_opt RPAREN $@5 NEWLINE corpo_bloco • ENDSUB NEWLINE
+
+    ENDSUB  shift, and go to state 177
+
+
+State 138
+
+   18 campo: REF tipo ID •
+
+    $default  reduce using rule 18 (campo)
+
+
+State 139
+
+   11 subrotina_sem_sub: ID LPAREN parametros_opt RPAREN $@2 NEWLINE corpo_bloco ENDSUB NEWLINE •
+
+    $default  reduce using rule 11 (subrotina_sem_sub)
+
+
+State 140
+
+    9 subrotina_sem_sub: tipo nome_subrotina LPAREN parametros_opt RPAREN $@1 NEWLINE corpo_bloco ENDSUB • NEWLINE
+
+    NEWLINE  shift, and go to state 178
+
+
+State 141
+
+  120 fator: LPAREN expressao • RPAREN
+
+    RPAREN  shift, and go to state 179
+
+
+State 142
+
+   72 lista_argumentos: REF • l_value
+
+    ID  shift, and go to state 180
+
+    l_value  go to state 181
+
+
+State 143
+
+   71 lista_argumentos: lista_argumentos • COMMA REF l_value
+   73                 | lista_argumentos • COMMA expressao
+  122 array_elements_opt: lista_argumentos •
+
+    COMMA  shift, and go to state 182
+
+    $default  reduce using rule 122 (array_elements_opt)
+
+
+State 144
+
+   74 lista_argumentos: expressao •
+
+    $default  reduce using rule 74 (lista_argumentos)
+
+
+State 145
+
+  121 arrayLiteral: LBRACKET array_elements_opt • RBRACKET
+
+    RBRACKET  shift, and go to state 183
+
+
+State 146
+
+   87 exp_not: NOT exp_not •
+
+    $default  reduce using rule 87 (exp_not)
+
+
+State 147
+
+  104 unario: PLUS unario •
+
+    $default  reduce using rule 104 (unario)
+
+
+State 148
+
+  103 unario: MINUS unario •
+
+    $default  reduce using rule 103 (unario)
+
+
+State 149
+
+   83 explogica: explogica OR • exp_and
+
+    LPAREN          shift, and go to state 103
+    LBRACKET        shift, and go to state 104
+    TRUE            shift, and go to state 105
+    FALSE           shift, and go to state 106
+    NULL_VAL        shift, and go to state 107
+    NOT             shift, and go to state 108
+    PLUS            shift, and go to state 109
+    MINUS           shift, and go to state 110
+    INT_NUM         shift, and go to state 111
+    REAL_NUM        shift, and go to state 112
+    ID              shift, and go to state 84
+    STRING_LITERAL  shift, and go to state 113
+
+    chamadafuncao   go to state 114
+    exp_and         go to state 184
+    exp_not         go to state 118
+    exprelacional   go to state 119
+    exparitimetica  go to state 120
+    termo           go to state 121
+    unario          go to state 122
+    potencia        go to state 123
+    l_value         go to state 124
+    fator           go to state 125
+    arrayLiteral    go to state 126
+
+
+State 150
+
+   85 exp_and: exp_and AND • exp_not
+
+    LPAREN          shift, and go to state 103
+    LBRACKET        shift, and go to state 104
+    TRUE            shift, and go to state 105
+    FALSE           shift, and go to state 106
+    NULL_VAL        shift, and go to state 107
+    NOT             shift, and go to state 108
+    PLUS            shift, and go to state 109
+    MINUS           shift, and go to state 110
+    INT_NUM         shift, and go to state 111
+    REAL_NUM        shift, and go to state 112
+    ID              shift, and go to state 84
+    STRING_LITERAL  shift, and go to state 113
+
+    chamadafuncao   go to state 114
+    exp_not         go to state 185
+    exprelacional   go to state 119
+    exparitimetica  go to state 120
+    termo           go to state 121
+    unario          go to state 122
+    potencia        go to state 123
+    l_value         go to state 124
+    fator           go to state 125
+    arrayLiteral    go to state 126
+
+
+State 151
+
+   91 op_relacional: LT •
+
+    $default  reduce using rule 91 (op_relacional)
+
+
+State 152
+
+   92 op_relacional: LEQ •
+
+    $default  reduce using rule 92 (op_relacional)
+
+
+State 153
+
+   93 op_relacional: GT •
+
+    $default  reduce using rule 93 (op_relacional)
+
+
+State 154
+
+   94 op_relacional: GEQ •
+
+    $default  reduce using rule 94 (op_relacional)
+
+
+State 155
+
+   95 op_relacional: EQ •
+
+    $default  reduce using rule 95 (op_relacional)
+
+
+State 156
+
+   96 op_relacional: NEQ •
+
+    $default  reduce using rule 96 (op_relacional)
+
+
+State 157
+
+   97 exparitimetica: exparitimetica PLUS • termo
+
+    LPAREN          shift, and go to state 103
+    LBRACKET        shift, and go to state 104
+    TRUE            shift, and go to state 105
+    FALSE           shift, and go to state 106
+    NULL_VAL        shift, and go to state 107
+    PLUS            shift, and go to state 109
+    MINUS           shift, and go to state 110
+    INT_NUM         shift, and go to state 111
+    REAL_NUM        shift, and go to state 112
+    ID              shift, and go to state 84
+    STRING_LITERAL  shift, and go to state 113
+
+    chamadafuncao  go to state 114
+    termo          go to state 186
+    unario         go to state 122
+    potencia       go to state 123
+    l_value        go to state 124
+    fator          go to state 125
+    arrayLiteral   go to state 126
+
+
+State 158
+
+   98 exparitimetica: exparitimetica MINUS • termo
+
+    LPAREN          shift, and go to state 103
+    LBRACKET        shift, and go to state 104
+    TRUE            shift, and go to state 105
+    FALSE           shift, and go to state 106
+    NULL_VAL        shift, and go to state 107
+    PLUS            shift, and go to state 109
+    MINUS           shift, and go to state 110
+    INT_NUM         shift, and go to state 111
+    REAL_NUM        shift, and go to state 112
+    ID              shift, and go to state 84
+    STRING_LITERAL  shift, and go to state 113
+
+    chamadafuncao  go to state 114
+    termo          go to state 187
+    unario         go to state 122
+    potencia       go to state 123
+    l_value        go to state 124
+    fator          go to state 125
+    arrayLiteral   go to state 126
+
+
+State 159
+
+   89 exprelacional: exparitimetica op_relacional • exparitimetica
+
+    LPAREN          shift, and go to state 103
+    LBRACKET        shift, and go to state 104
+    TRUE            shift, and go to state 105
+    FALSE           shift, and go to state 106
+    NULL_VAL        shift, and go to state 107
+    PLUS            shift, and go to state 109
+    MINUS           shift, and go to state 110
+    INT_NUM         shift, and go to state 111
+    REAL_NUM        shift, and go to state 112
+    ID              shift, and go to state 84
+    STRING_LITERAL  shift, and go to state 113
+
+    chamadafuncao   go to state 114
+    exparitimetica  go to state 188
+    termo           go to state 121
+    unario          go to state 122
+    potencia        go to state 123
+    l_value         go to state 124
+    fator           go to state 125
+    arrayLiteral    go to state 126
+
+
+State 160
+
+  100 termo: termo MUL • unario
+
+    LPAREN          shift, and go to state 103
+    LBRACKET        shift, and go to state 104
+    TRUE            shift, and go to state 105
+    FALSE           shift, and go to state 106
+    NULL_VAL        shift, and go to state 107
+    PLUS            shift, and go to state 109
+    MINUS           shift, and go to state 110
+    INT_NUM         shift, and go to state 111
+    REAL_NUM        shift, and go to state 112
+    ID              shift, and go to state 84
+    STRING_LITERAL  shift, and go to state 113
+
+    chamadafuncao  go to state 114
+    unario         go to state 189
+    potencia       go to state 123
+    l_value        go to state 124
+    fator          go to state 125
+    arrayLiteral   go to state 126
+
+
+State 161
+
+  101 termo: termo DIV • unario
+
+    LPAREN          shift, and go to state 103
+    LBRACKET        shift, and go to state 104
+    TRUE            shift, and go to state 105
+    FALSE           shift, and go to state 106
+    NULL_VAL        shift, and go to state 107
+    PLUS            shift, and go to state 109
+    MINUS           shift, and go to state 110
+    INT_NUM         shift, and go to state 111
+    REAL_NUM        shift, and go to state 112
+    ID              shift, and go to state 84
+    STRING_LITERAL  shift, and go to state 113
+
+    chamadafuncao  go to state 114
+    unario         go to state 190
+    potencia       go to state 123
+    l_value        go to state 124
+    fator          go to state 125
+    arrayLiteral   go to state 126
+
+
+State 162
+
+  106 potencia: fator POW • unario
+
+    LPAREN          shift, and go to state 103
+    LBRACKET        shift, and go to state 104
+    TRUE            shift, and go to state 105
+    FALSE           shift, and go to state 106
+    NULL_VAL        shift, and go to state 107
+    PLUS            shift, and go to state 109
+    MINUS           shift, and go to state 110
+    INT_NUM         shift, and go to state 111
+    REAL_NUM        shift, and go to state 112
+    ID              shift, and go to state 84
+    STRING_LITERAL  shift, and go to state 113
+
+    chamadafuncao  go to state 114
+    unario         go to state 191
+    potencia       go to state 123
+    l_value        go to state 124
+    fator          go to state 125
+    arrayLiteral   go to state 126
+
+
+State 163
+
+   60 comandoif: IF LPAREN expressao • RPAREN $@7 NEWLINE corpo_bloco cauda_if
+
+    RPAREN  shift, and go to state 192
+
+
+State 164
+
+   58 comandowhile: WHILE LPAREN expressao • RPAREN $@6 NEWLINE corpo_bloco ENDWHILE
+
+    RPAREN  shift, and go to state 193
+
+
+State 165
+
+   47 comandoprint: PRINT LPAREN argumentos_opt • RPAREN
+
+    RPAREN  shift, and go to state 194
+
+
+State 166
+
+   69 argumentos_opt: lista_argumentos •
+   71 lista_argumentos: lista_argumentos • COMMA REF l_value
+   73                 | lista_argumentos • COMMA expressao
+
+    COMMA  shift, and go to state 182
+
+    $default  reduce using rule 69 (argumentos_opt)
+
+
+State 167
+
+   51 declaracaovar: REF tipo ID • ASSIGN REF l_value
+   52              | REF tipo ID • ASSIGN expressao
+   53              | REF tipo ID •
+
+    ASSIGN  shift, and go to state 195
+
+    $default  reduce using rule 53 (declaracaovar)
+
+
+State 168
+
+   67 chamadafuncao: ID LPAREN STRUCT_ID • RPAREN
+
+    RPAREN  shift, and go to state 196
+
+
+State 169
+
+   66 chamadafuncao: ID LPAREN TIPO_INEXISTENTE • RPAREN
+
+    RPAREN  shift, and go to state 197
+
+
+State 170
+
+   68 chamadafuncao: ID LPAREN argumentos_opt • RPAREN
+
+    RPAREN  shift, and go to state 198
+
+
+State 171
+
+   48 declaracaovar: tipo ID ASSIGN • READ LPAREN RPAREN
+   49              | tipo ID ASSIGN • expressao
+
+    LPAREN          shift, and go to state 103
+    LBRACKET        shift, and go to state 104
+    TRUE            shift, and go to state 105
+    FALSE           shift, and go to state 106
+    NULL_VAL        shift, and go to state 107
+    NOT             shift, and go to state 108
+    PLUS            shift, and go to state 109
+    MINUS           shift, and go to state 110
+    READ            shift, and go to state 199
+    INT_NUM         shift, and go to state 111
+    REAL_NUM        shift, and go to state 112
+    ID              shift, and go to state 84
+    STRING_LITERAL  shift, and go to state 113
+
+    chamadafuncao   go to state 114
+    expressao       go to state 200
+    explogica       go to state 116
+    exp_and         go to state 117
+    exp_not         go to state 118
+    exprelacional   go to state 119
+    exparitimetica  go to state 120
+    termo           go to state 121
+    unario          go to state 122
+    potencia        go to state 123
+    l_value         go to state 124
+    fator           go to state 125
+    arrayLiteral    go to state 126
+
+
+State 172
+
+   54 atribuicao: l_value ASSIGN READ • LPAREN RPAREN
+
+    LPAREN  shift, and go to state 201
+
+
+State 173
+
+   55 atribuicao: l_value ASSIGN REF • l_value
+
+    ID  shift, and go to state 180
+
+    l_value  go to state 202
+
+
+State 174
+
+   56 atribuicao: l_value ASSIGN expressao •
+
+    $default  reduce using rule 56 (atribuicao)
+
+
+State 175
+
+  109 l_value: l_value LBRACKET expressao • RBRACKET
+
+    RBRACKET  shift, and go to state 203
+
+
+State 176
+
+  110 l_value: l_value DOT ID •
+
+    $default  reduce using rule 110 (l_value)
+
+
+State 177
+
+   23 subrotina: SUB tipo_opt nome_subrotina LPAREN parametros_opt RPAREN $@5 NEWLINE corpo_bloco ENDSUB • NEWLINE
+
+    NEWLINE  shift, and go to state 204
+
+
+State 178
+
+    9 subrotina_sem_sub: tipo nome_subrotina LPAREN parametros_opt RPAREN $@1 NEWLINE corpo_bloco ENDSUB NEWLINE •
+
+    $default  reduce using rule 9 (subrotina_sem_sub)
+
+
+State 179
+
+  120 fator: LPAREN expressao RPAREN •
+
+    $default  reduce using rule 120 (fator)
+
+
+State 180
+
+  108 l_value: ID •
+
+    $default  reduce using rule 108 (l_value)
+
+
+State 181
+
+   72 lista_argumentos: REF l_value •
+  109 l_value: l_value • LBRACKET expressao RBRACKET
+  110        | l_value • DOT ID
+
+    LBRACKET  shift, and go to state 135
+    DOT       shift, and go to state 136
+
+    $default  reduce using rule 72 (lista_argumentos)
+
+
+State 182
+
+   71 lista_argumentos: lista_argumentos COMMA • REF l_value
+   73                 | lista_argumentos COMMA • expressao
+
+    LPAREN          shift, and go to state 103
+    LBRACKET        shift, and go to state 104
+    TRUE            shift, and go to state 105
+    FALSE           shift, and go to state 106
+    NULL_VAL        shift, and go to state 107
+    NOT             shift, and go to state 108
+    PLUS            shift, and go to state 109
+    MINUS           shift, and go to state 110
+    REF             shift, and go to state 205
+    INT_NUM         shift, and go to state 111
+    REAL_NUM        shift, and go to state 112
+    ID              shift, and go to state 84
+    STRING_LITERAL  shift, and go to state 113
+
+    chamadafuncao   go to state 114
+    expressao       go to state 206
+    explogica       go to state 116
+    exp_and         go to state 117
+    exp_not         go to state 118
+    exprelacional   go to state 119
+    exparitimetica  go to state 120
+    termo           go to state 121
+    unario          go to state 122
+    potencia        go to state 123
+    l_value         go to state 124
+    fator           go to state 125
+    arrayLiteral    go to state 126
+
+
+State 183
+
+  121 arrayLiteral: LBRACKET array_elements_opt RBRACKET •
+
+    $default  reduce using rule 121 (arrayLiteral)
+
+
+State 184
+
+   83 explogica: explogica OR exp_and •
+   85 exp_and: exp_and • AND exp_not
+
+    AND  shift, and go to state 150
+
+    $default  reduce using rule 83 (explogica)
+
+
+State 185
+
+   85 exp_and: exp_and AND exp_not •
+
+    $default  reduce using rule 85 (exp_and)
+
+
+State 186
+
+   97 exparitimetica: exparitimetica PLUS termo •
+  100 termo: termo • MUL unario
+  101      | termo • DIV unario
+
+    MUL  shift, and go to state 160
+    DIV  shift, and go to state 161
+
+    $default  reduce using rule 97 (exparitimetica)
+
+
+State 187
+
+   98 exparitimetica: exparitimetica MINUS termo •
+  100 termo: termo • MUL unario
+  101      | termo • DIV unario
+
+    MUL  shift, and go to state 160
+    DIV  shift, and go to state 161
+
+    $default  reduce using rule 98 (exparitimetica)
+
+
+State 188
+
+   89 exprelacional: exparitimetica op_relacional exparitimetica •
+   97 exparitimetica: exparitimetica • PLUS termo
+   98               | exparitimetica • MINUS termo
+
+    PLUS   shift, and go to state 157
+    MINUS  shift, and go to state 158
+
+    $default  reduce using rule 89 (exprelacional)
+
+
+State 189
+
+  100 termo: termo MUL unario •
+
+    $default  reduce using rule 100 (termo)
+
+
+State 190
+
+  101 termo: termo DIV unario •
+
+    $default  reduce using rule 101 (termo)
+
+
+State 191
+
+  106 potencia: fator POW unario •
+
+    $default  reduce using rule 106 (potencia)
+
+
+State 192
+
+   60 comandoif: IF LPAREN expressao RPAREN • $@7 NEWLINE corpo_bloco cauda_if
+
+    $default  reduce using rule 59 ($@7)
+
+    $@7  go to state 207
+
+
+State 193
+
+   58 comandowhile: WHILE LPAREN expressao RPAREN • $@6 NEWLINE corpo_bloco ENDWHILE
+
+    $default  reduce using rule 57 ($@6)
+
+    $@6  go to state 208
+
+
+State 194
+
+   47 comandoprint: PRINT LPAREN argumentos_opt RPAREN •
+
+    $default  reduce using rule 47 (comandoprint)
+
+
+State 195
+
+   51 declaracaovar: REF tipo ID ASSIGN • REF l_value
+   52              | REF tipo ID ASSIGN • expressao
+
+    LPAREN          shift, and go to state 103
+    LBRACKET        shift, and go to state 104
+    TRUE            shift, and go to state 105
+    FALSE           shift, and go to state 106
+    NULL_VAL        shift, and go to state 107
+    NOT             shift, and go to state 108
+    PLUS            shift, and go to state 109
+    MINUS           shift, and go to state 110
+    REF             shift, and go to state 209
+    INT_NUM         shift, and go to state 111
+    REAL_NUM        shift, and go to state 112
+    ID              shift, and go to state 84
+    STRING_LITERAL  shift, and go to state 113
+
+    chamadafuncao   go to state 114
+    expressao       go to state 210
+    explogica       go to state 116
+    exp_and         go to state 117
+    exp_not         go to state 118
+    exprelacional   go to state 119
+    exparitimetica  go to state 120
+    termo           go to state 121
+    unario          go to state 122
+    potencia        go to state 123
+    l_value         go to state 124
+    fator           go to state 125
+    arrayLiteral    go to state 126
+
+
+State 196
+
+   67 chamadafuncao: ID LPAREN STRUCT_ID RPAREN •
+
+    $default  reduce using rule 67 (chamadafuncao)
+
+
+State 197
+
+   66 chamadafuncao: ID LPAREN TIPO_INEXISTENTE RPAREN •
+
+    $default  reduce using rule 66 (chamadafuncao)
+
+
+State 198
+
+   68 chamadafuncao: ID LPAREN argumentos_opt RPAREN •
+
+    $default  reduce using rule 68 (chamadafuncao)
+
+
+State 199
+
+   48 declaracaovar: tipo ID ASSIGN READ • LPAREN RPAREN
+
+    LPAREN  shift, and go to state 211
+
+
+State 200
+
+   49 declaracaovar: tipo ID ASSIGN expressao •
+
+    $default  reduce using rule 49 (declaracaovar)
+
+
+State 201
+
+   54 atribuicao: l_value ASSIGN READ LPAREN • RPAREN
+
+    RPAREN  shift, and go to state 212
+
+
+State 202
+
+   55 atribuicao: l_value ASSIGN REF l_value •
+  109 l_value: l_value • LBRACKET expressao RBRACKET
+  110        | l_value • DOT ID
+
+    LBRACKET  shift, and go to state 135
+    DOT       shift, and go to state 136
+
+    $default  reduce using rule 55 (atribuicao)
+
+
+State 203
+
+  109 l_value: l_value LBRACKET expressao RBRACKET •
+
+    $default  reduce using rule 109 (l_value)
+
+
+State 204
+
+   23 subrotina: SUB tipo_opt nome_subrotina LPAREN parametros_opt RPAREN $@5 NEWLINE corpo_bloco ENDSUB NEWLINE •
+
+    $default  reduce using rule 23 (subrotina)
+
+
+State 205
+
+   71 lista_argumentos: lista_argumentos COMMA REF • l_value
+
+    ID  shift, and go to state 180
+
+    l_value  go to state 213
+
+
+State 206
+
+   73 lista_argumentos: lista_argumentos COMMA expressao •
+
+    $default  reduce using rule 73 (lista_argumentos)
+
+
+State 207
+
+   60 comandoif: IF LPAREN expressao RPAREN $@7 • NEWLINE corpo_bloco cauda_if
+
+    NEWLINE  shift, and go to state 214
+
+
+State 208
+
+   58 comandowhile: WHILE LPAREN expressao RPAREN $@6 • NEWLINE corpo_bloco ENDWHILE
+
+    NEWLINE  shift, and go to state 215
+
+
+State 209
+
+   51 declaracaovar: REF tipo ID ASSIGN REF • l_value
+
+    ID  shift, and go to state 180
+
+    l_value  go to state 216
+
+
+State 210
+
+   52 declaracaovar: REF tipo ID ASSIGN expressao •
+
+    $default  reduce using rule 52 (declaracaovar)
+
+
+State 211
+
+   48 declaracaovar: tipo ID ASSIGN READ LPAREN • RPAREN
+
+    RPAREN  shift, and go to state 217
+
+
+State 212
+
+   54 atribuicao: l_value ASSIGN READ LPAREN RPAREN •
+
+    $default  reduce using rule 54 (atribuicao)
+
+
+State 213
+
+   71 lista_argumentos: lista_argumentos COMMA REF l_value •
+  109 l_value: l_value • LBRACKET expressao RBRACKET
+  110        | l_value • DOT ID
+
+    LBRACKET  shift, and go to state 135
+    DOT       shift, and go to state 136
+
+    $default  reduce using rule 71 (lista_argumentos)
+
+
+State 214
+
+   60 comandoif: IF LPAREN expressao RPAREN $@7 NEWLINE • corpo_bloco cauda_if
+
+    INDENT  shift, and go to state 57
+
+    $default  reduce using rule 38 (corpo_bloco)
+
+    corpo_bloco  go to state 218
+
+
+State 215
+
+   58 comandowhile: WHILE LPAREN expressao RPAREN $@6 NEWLINE • corpo_bloco ENDWHILE
+
+    INDENT  shift, and go to state 57
+
+    $default  reduce using rule 38 (corpo_bloco)
+
+    corpo_bloco  go to state 219
+
+
+State 216
+
+   51 declaracaovar: REF tipo ID ASSIGN REF l_value •
+  109 l_value: l_value • LBRACKET expressao RBRACKET
+  110        | l_value • DOT ID
+
+    LBRACKET  shift, and go to state 135
+    DOT       shift, and go to state 136
+
+    $default  reduce using rule 51 (declaracaovar)
+
+
+State 217
+
+   48 declaracaovar: tipo ID ASSIGN READ LPAREN RPAREN •
+
+    $default  reduce using rule 48 (declaracaovar)
+
+
+State 218
+
+   60 comandoif: IF LPAREN expressao RPAREN $@7 NEWLINE corpo_bloco • cauda_if
+
+    ELSE   shift, and go to state 220
+    ENDIF  shift, and go to state 221
+
+    cauda_if  go to state 222
+
+
+State 219
+
+   58 comandowhile: WHILE LPAREN expressao RPAREN $@6 NEWLINE corpo_bloco • ENDWHILE
+
+    ENDWHILE  shift, and go to state 223
+
+
+State 220
+
+   63 cauda_if: ELSE • $@8 NEWLINE corpo_bloco ENDIF
+
+    $default  reduce using rule 62 ($@8)
+
+    $@8  go to state 224
+
+
+State 221
+
+   61 cauda_if: ENDIF •
+
+    $default  reduce using rule 61 (cauda_if)
+
+
+State 222
+
+   60 comandoif: IF LPAREN expressao RPAREN $@7 NEWLINE corpo_bloco cauda_if •
+
+    $default  reduce using rule 60 (comandoif)
+
+
+State 223
+
+   58 comandowhile: WHILE LPAREN expressao RPAREN $@6 NEWLINE corpo_bloco ENDWHILE •
+
+    $default  reduce using rule 58 (comandowhile)
+
+
+State 224
+
+   63 cauda_if: ELSE $@8 • NEWLINE corpo_bloco ENDIF
+
+    NEWLINE  shift, and go to state 225
+
+
+State 225
+
+   63 cauda_if: ELSE $@8 NEWLINE • corpo_bloco ENDIF
+
+    INDENT  shift, and go to state 57
+
+    $default  reduce using rule 38 (corpo_bloco)
+
+    corpo_bloco  go to state 226
+
+
+State 226
+
+   63 cauda_if: ELSE $@8 NEWLINE corpo_bloco • ENDIF
+
+    ENDIF  shift, and go to state 227
+
+
+State 227
+
+   63 cauda_if: ELSE $@8 NEWLINE corpo_bloco ENDIF •
+
+    $default  reduce using rule 63 (cauda_if)
